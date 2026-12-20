@@ -1,256 +1,158 @@
 export function initializeMusic({ App, addNotification }) {
-  const audio = document.getElementById("audioPlayer");
-  const fileInput = document.getElementById("musicFile");
-  const playButton = document.getElementById("playPauseBtn");
-  const previousButton = document.getElementById("previousTrackBtn");
-  const nextButton = document.getElementById("nextTrackBtn");
-  const volumeControl = document.getElementById("volumeControl");
-  const muteButton = document.getElementById("muteBtn");
-  const title = document.getElementById("trackTitle");
-  const artist = document.getElementById("trackArtist");
-  const visualizer = document.getElementById("musicVisualizer");
+  let audio = document.getElementById("musicAudio");
 
   if (!audio) {
-    console.warn("A.KRONA audio player was not found.");
-    return;
+    audio = document.createElement("audio");
+    audio.id = "musicAudio";
+    audio.preload = "metadata";
+    document.body.appendChild(audio);
   }
 
+  const fileInput =
+    document.getElementById("musicFileInput") ||
+    document.getElementById("audioUpload");
+
+  const playButton = document.getElementById("playMusic");
+  const pauseButton = document.getElementById("pauseMusic");
+  const stopButton = document.getElementById("stopMusic");
+  const nextButton = document.getElementById("nextMusic");
+  const previousButton = document.getElementById("previousMusic");
+
+  const volumeSlider = document.getElementById("musicVolume");
+  const progressBar = document.getElementById("musicProgress");
+  const trackName = document.getElementById("musicTrackName");
+  const currentTime = document.getElementById("musicCurrentTime");
+  const duration = document.getElementById("musicDuration");
+
   let playlist = [];
-  let currentIndex = -1;
-  let previousVolume = 0.7;
-  let visualizerTimer = null;
+  let currentTrack = 0;
+  let objectUrl = null;
 
   audio.volume = 0.7;
 
-  function updateTrackInfo() {
-    const track = playlist[currentIndex];
+  function formatTime(seconds) {
+    if (!Number.isFinite(seconds)) return "0:00";
 
-    if (title) {
-      title.textContent = track ? track.name : "No track selected";
-    }
+    const minutes = Math.floor(seconds / 60);
+    const remaining = Math.floor(seconds % 60);
 
-    if (artist) {
-      artist.textContent = track ? "Local audio library" : "Choose a music file";
-    }
-  }
-
-  function updatePlayButton() {
-    if (playButton) {
-      playButton.textContent = audio.paused ? "▶" : "Ⅱ";
-      playButton.setAttribute(
-        "aria-label",
-        audio.paused ? "Play music" : "Pause music"
-      );
-    }
-
-    if (visualizer) {
-      visualizer.classList.toggle("playing", !audio.paused);
-    }
-  }
-
-  function stopVisualizer() {
-    if (visualizerTimer !== null) {
-      clearInterval(visualizerTimer);
-      visualizerTimer = null;
-    }
-
-    if (visualizer) {
-      visualizer.classList.remove("playing");
-    }
-  }
-
-  function startVisualizer() {
-    if (!visualizer || visualizerTimer !== null) return;
-
-    visualizer.classList.add("playing");
-
-    visualizerTimer = setInterval(() => {
-      const bars = visualizer.querySelectorAll(".visualizer-bar");
-
-      bars.forEach(bar => {
-        bar.style.height = `${Math.floor(Math.random() * 35) + 5}px`;
-      });
-    }, 150);
+    return `${minutes}:${String(remaining).padStart(2, "0")}`;
   }
 
   function loadTrack(index) {
-    if (index < 0 || index >= playlist.length) return;
-
-    currentIndex = index;
-
-    const track = playlist[currentIndex];
-    audio.src = track.url;
-    audio.load();
-
-    updateTrackInfo();
-    updatePlayButton();
-
-    audio.play().then(() => {
-      updatePlayButton();
-      startVisualizer();
-    }).catch(() => {
-      addNotification(
-        "Press Play to start the selected track.",
-        "info"
-      );
-    });
-  }
-
-  async function togglePlayback() {
-    if (currentIndex === -1 || !audio.src) {
-      addNotification("Choose a music file first.", "warning");
+    if (!playlist.length) {
+      addNotification("Choose an audio file first.");
       return;
     }
 
-    if (audio.paused) {
-      try {
-        await audio.play();
-        startVisualizer();
-      } catch {
-        addNotification("Unable to play this audio file.", "warning");
-      }
-    } else {
-      audio.pause();
-      stopVisualizer();
+    currentTrack = (index + playlist.length) % playlist.length;
+
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+
+    objectUrl = URL.createObjectURL(playlist[currentTrack]);
+    audio.src = objectUrl;
+
+    if (trackName) {
+      trackName.textContent = playlist[currentTrack].name;
     }
 
-    updatePlayButton();
+    audio.load();
   }
 
-  function previousTrack() {
-    if (!playlist.length) return;
+  async function playMusic() {
+    if (!playlist.length) {
+      addNotification("Upload an audio file to start playing.");
+      return;
+    }
 
-    const index = currentIndex <= 0
-      ? playlist.length - 1
-      : currentIndex - 1;
+    try {
+      if (!audio.src) loadTrack(currentTrack);
 
-    loadTrack(index);
+      await audio.play();
+      addNotification("Music playing.", "success");
+    } catch (error) {
+      addNotification("Unable to play this audio file.");
+    }
+  }
+
+  function pauseMusic() {
+    audio.pause();
+  }
+
+  function stopMusic() {
+    audio.pause();
+    audio.currentTime = 0;
   }
 
   function nextTrack() {
-    if (!playlist.length) return;
-
-    const index = (currentIndex + 1) % playlist.length;
-    loadTrack(index);
+    if (playlist.length) {
+      loadTrack(currentTrack + 1);
+      playMusic();
+    }
   }
 
-  function addFiles(files) {
-    const audioFiles = Array.from(files).filter(file =>
-      file.type.startsWith("audio/")
-    );
+  function previousTrack() {
+    if (playlist.length) {
+      loadTrack(currentTrack - 1);
+      playMusic();
+    }
+  }
 
-    if (!audioFiles.length) {
-      addNotification("Please select supported audio files.", "warning");
+  fileInput?.addEventListener("change", event => {
+    const files = Array.from(event.target.files || [])
+      .filter(file => file.type.startsWith("audio/"));
+
+    if (!files.length) {
+      addNotification("Select a supported audio file.");
       return;
     }
 
-    playlist.forEach(track => URL.revokeObjectURL(track.url));
-
-    playlist = audioFiles.map(file => ({
-      name: file.name.replace(/\.[^/.]+$/, ""),
-      file,
-      url: URL.createObjectURL(file)
-    }));
-
-    currentIndex = -1;
-    updateTrackInfo();
-
-    addNotification(
-      `${playlist.length} audio file(s) added.`,
-      "success"
-    );
-
+    playlist = files;
+    currentTrack = 0;
     loadTrack(0);
-  }
 
-  function updateVolume(value) {
-    const volume = Math.max(0, Math.min(1, Number(value) / 100));
+    addNotification(`${files.length} audio file(s) added.`, "success");
+  });
 
-    audio.volume = volume;
+  playButton?.addEventListener("click", playMusic);
+  pauseButton?.addEventListener("click", pauseMusic);
+  stopButton?.addEventListener("click", stopMusic);
+  nextButton?.addEventListener("click", nextTrack);
+  previousButton?.addEventListener("click", previousTrack);
 
-    if (volume > 0) {
-      previousVolume = volume;
-      audio.muted = false;
+  volumeSlider?.addEventListener("input", () => {
+    audio.volume = Math.max(0, Math.min(1, Number(volumeSlider.value)));
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    if (progressBar && audio.duration) {
+      progressBar.value = (audio.currentTime / audio.duration) * 100;
     }
 
-    if (muteButton) {
-      muteButton.textContent = audio.muted || volume === 0
-        ? "🔇"
-        : "🔊";
-    }
-  }
-
-  function toggleMute() {
-    if (audio.muted || audio.volume === 0) {
-      audio.muted = false;
-      audio.volume = previousVolume || 0.7;
-
-      if (volumeControl) {
-        volumeControl.value = String(audio.volume * 100);
-      }
-    } else {
-      previousVolume = audio.volume;
-      audio.muted = true;
+    if (currentTime) {
+      currentTime.textContent = formatTime(audio.currentTime);
     }
 
-    if (muteButton) {
-      muteButton.textContent = audio.muted ? "🔇" : "🔊";
+    if (duration) {
+      duration.textContent = formatTime(audio.duration);
     }
-  }
+  });
 
-  if (fileInput) {
-    fileInput.addEventListener("change", event => {
-      addFiles(event.target.files);
-    });
-  }
-
-  if (playButton) {
-    playButton.addEventListener("click", togglePlayback);
-  }
-
-  if (previousButton) {
-    previousButton.addEventListener("click", previousTrack);
-  }
-
-  if (nextButton) {
-    nextButton.addEventListener("click", nextTrack);
-  }
-
-  if (volumeControl) {
-    volumeControl.addEventListener("input", event => {
-      updateVolume(event.target.value);
-    });
-  }
-
-  if (muteButton) {
-    muteButton.addEventListener("click", toggleMute);
-  }
-
-  audio.addEventListener("play", updatePlayButton);
-
-  audio.addEventListener("pause", () => {
-    updatePlayButton();
-    stopVisualizer();
+  progressBar?.addEventListener("input", () => {
+    if (audio.duration) {
+      audio.currentTime =
+        (Number(progressBar.value) / 100) * audio.duration;
+    }
   });
 
   audio.addEventListener("ended", nextTrack);
 
-  audio.addEventListener("error", () => {
-    addNotification("There was a problem playing this audio file.", "warning");
-    stopVisualizer();
-  });
-
-  updateTrackInfo();
-  updatePlayButton();
-
   window.AKRONAMusic = {
-    addFiles,
-    play: togglePlayback,
-    pause: () => audio.pause(),
+    play: playMusic,
+    pause: pauseMusic,
+    stop: stopMusic,
     next: nextTrack,
     previous: previousTrack,
-    setVolume: updateVolume,
-    toggleMute,
-    getPlaylist: () => playlist.map(track => track.name)
+    getPlaylist: () => playlist.map(file => file.name)
   };
 }
