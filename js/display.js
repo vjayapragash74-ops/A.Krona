@@ -1,191 +1,95 @@
-/* =========================================
-   A.KRONA DISPLAY CONTROL MODULE
-   File: js/display.js
-========================================= */
-
 export function initializeDisplay({ App, addNotification }) {
+  const displayText = document.getElementById("displayText");
+  const displaySize = document.getElementById("displaySize");
+  const displayColor = document.getElementById("displayColor");
+  const displayAlignment = document.getElementById("displayAlignment");
 
-    console.log("Display module initialized");
+  const sendButton = document.getElementById("sendDisplayBtn");
+  const clearButton = document.getElementById("clearDisplayBtn");
+  const preview = document.getElementById("displayPreview");
 
-    const textInput = document.getElementById("displayText");
-    const sizeInput = document.getElementById("displaySize");
-    const colorInput = document.getElementById("displayColor");
-    const alignmentInput = document.getElementById("displayAlignment");
+  let lastMessage = "";
 
-    const preview = document.getElementById("displayPreview");
+  function updatePreview() {
+    if (!preview) return;
 
-    const sendButton = document.getElementById("sendDisplayBtn");
-    const clearButton = document.getElementById("clearDisplayBtn");
+    preview.textContent = displayText?.value || "A.KRONA";
 
-
-    /* UPDATE DISPLAY PREVIEW */
-
-    function updatePreview() {
-
-        if (!preview) return;
-
-        const message = textInput.value.trim();
-
-        preview.textContent = message || "Display Preview";
-
-        preview.style.color = colorInput.value;
-
-        preview.style.textAlign = alignmentInput.value;
-
-        preview.style.justifyContent =
-            alignmentInput.value === "left"
-                ? "start"
-                : alignmentInput.value === "right"
-                    ? "end"
-                    : "center";
-
-        const sizes = {
-            small: "14px",
-            medium: "20px",
-            large: "28px"
-        };
-
-        preview.style.fontSize =
-            sizes[sizeInput.value] || "20px";
-
+    if (displaySize) {
+      preview.style.fontSize = `${displaySize.value}px`;
     }
 
-
-    /* LIVE PREVIEW EVENTS */
-
-    textInput.addEventListener("input", updatePreview);
-
-    sizeInput.addEventListener("change", updatePreview);
-
-    colorInput.addEventListener("input", updatePreview);
-
-    alignmentInput.addEventListener("change", updatePreview);
-
-
-    /* SEND MESSAGE */
-
-    function sendMessage() {
-
-        const message = textInput.value.trim();
-
-        if (!message) {
-
-            addNotification(
-                "Please type a message first.",
-                "warning"
-            );
-
-            return;
-
-        }
-
-        if (message.length > 200) {
-
-            addNotification(
-                "Message is too long.",
-                "warning"
-            );
-
-            return;
-
-        }
-
-        const displayData = {
-
-            type: "display_text",
-
-            message: message,
-
-            size: sizeInput.value,
-
-            color: colorInput.value,
-
-            alignment: alignmentInput.value
-
-        };
-
-
-        /*
-          Hardware communication will be added
-          through the secure robot connection module.
-        */
-
-        window.dispatchEvent(
-
-            new CustomEvent("akrona:display-message", {
-
-                detail: displayData
-
-            })
-
-        );
-
-
-        addNotification(
-            "Message prepared for A.KRONA. Connect the robot to send it.",
-            "info"
-        );
-
+    if (displayColor) {
+      preview.style.color = displayColor.value;
     }
 
+    if (displayAlignment) {
+      preview.style.textAlign = displayAlignment.value;
+    }
+  }
 
-    /* CLEAR DISPLAY */
+  function sendDisplayMessage() {
+    const message = displayText?.value.trim();
 
-    function clearMessage() {
-
-        textInput.value = "";
-
-        updatePreview();
-
-        window.dispatchEvent(
-
-            new CustomEvent("akrona:display-clear")
-
-        );
-
-        addNotification(
-            "Display preview cleared.",
-            "success"
-        );
-
+    if (!message) {
+      addNotification("Please type a message first.", "warning");
+      return;
     }
 
-
-    if (sendButton) {
-
-        sendButton.addEventListener(
-            "click",
-            sendMessage
-        );
-
-    }
-
-
-    if (clearButton) {
-
-        clearButton.addEventListener(
-            "click",
-            clearMessage
-        );
-
-    }
-
-
-    /* INITIAL PREVIEW */
-
+    lastMessage = message;
     updatePreview();
 
+    window.dispatchEvent(
+      new CustomEvent("akrona:display-message", {
+        detail: {
+          text: message,
+          size: displaySize?.value || 20,
+          color: displayColor?.value || "#ffffff",
+          alignment: displayAlignment?.value || "center"
+        }
+      })
+    );
 
-    /* PUBLIC DISPLAY API */
+    addNotification(
+      "Message prepared in the local display preview.",
+      "success"
+    );
+  }
 
-    window.AKRONADisplay = {
+  function clearDisplay() {
+    if (displayText) displayText.value = "";
 
-        updatePreview,
+    lastMessage = "";
+    updatePreview();
 
-        sendMessage,
+    window.dispatchEvent(
+      new CustomEvent("akrona:display-clear")
+    );
 
-        clearMessage
+    addNotification("Display preview cleared.", "info");
+  }
 
-    };
+  [
+    displayText,
+    displaySize,
+    displayColor,
+    displayAlignment
+  ].filter(Boolean).forEach(control => {
+    control.addEventListener("input", updatePreview);
+    control.addEventListener("change", updatePreview);
+  });
 
+  sendButton?.addEventListener("click", sendDisplayMessage);
+  clearButton?.addEventListener("click", clearDisplay);
+
+  updatePreview();
+
+  window.AKRONADisplay = {
+    updatePreview,
+    send: sendDisplayMessage,
+    clear: clearDisplay,
+    getLastMessage: () => lastMessage
+  };
+
+  console.log("A.KRONA display module initialized.");
 }
