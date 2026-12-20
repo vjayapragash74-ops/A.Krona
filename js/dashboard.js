@@ -1,230 +1,111 @@
-/* =========================================
-   A.KRONA DASHBOARD MODULE
-   File: js/dashboard.js
-========================================= */
+export function initializeDashboard({ App, addNotification }) {
+  const connectionStatus = document.getElementById("connectionStatus");
+  const dashboardConnection = document.getElementById("dashboardConnection");
+  const connectButton = document.getElementById("connectRobotBtn");
+  const disconnectButton = document.getElementById("disconnectRobotBtn");
+  const robotPreview = document.getElementById("robotPreview");
+  const currentExpression = document.getElementById("currentExpression");
+  const robotMode = document.getElementById("robotMode");
 
-export function initializeDashboard({
-    App,
-    addNotification,
-    updateConnectionStatus
-}) {
+  let connected = false;
 
-    console.log("Dashboard initialized");
+  const expressionStates = [
+    "happy",
+    "thinking",
+    "listening",
+    "connecting",
+    "sleeping",
+    "excited",
+    "warning"
+  ];
 
+  function updateConnectionStatus(value) {
+    connected = Boolean(value);
 
-    /* ROBOT PREVIEW */
+    const label = connected ? "Connected" : "Not connected";
 
-    const robotPreview = document.getElementById("robotPreview");
-
-    const leftEye = document.getElementById("robotEyeLeft");
-
-    const rightEye = document.getElementById("robotEyeRight");
-
-    const expressionLabel = document.getElementById("currentExpression");
-
-
-    function setExpression(expression) {
-
-        if (!robotPreview) return;
-
-        const allowedExpressions = [
-            "happy",
-            "thinking",
-            "listening",
-            "connecting",
-            "sleeping",
-            "excited",
-            "warning"
-        ];
-
-        const selected = allowedExpressions.includes(expression)
-            ? expression
-            : "happy";
-
-        robotPreview.className = "robot-preview " + selected;
-
-        if (expressionLabel) {
-
-            expressionLabel.textContent =
-                "Expression: " +
-                selected.charAt(0).toUpperCase() +
-                selected.slice(1);
-
-        }
-
+    if (connectionStatus) {
+      connectionStatus.textContent = label;
+      connectionStatus.classList.toggle("online", connected);
+      connectionStatus.classList.toggle("offline", !connected);
     }
 
+    if (dashboardConnection) {
+      dashboardConnection.textContent = label;
+    }
 
-    setExpression("happy");
-
-
-    /* CONNECTION BUTTONS */
-
-    const connectButton =
-        document.getElementById("connectRobotBtn");
-
-    const disconnectButton =
-        document.getElementById("disconnectRobotBtn");
-
+    if (robotMode) {
+      robotMode.textContent = connected
+        ? "Robot connected"
+        : "Web preview mode";
+    }
 
     if (connectButton) {
-
-        connectButton.addEventListener("click", () => {
-
-            addNotification(
-                "Starting robot discovery...",
-                "info"
-            );
-
-            setExpression("connecting");
-
-            // Actual connection will be implemented
-            // in the Wi-Fi and robot modules.
-
-            addNotification(
-                "Connection service is being prepared.",
-                "info"
-            );
-
-        });
-
+      connectButton.disabled = connected;
     }
-
 
     if (disconnectButton) {
+      disconnectButton.disabled = !connected;
+    }
+  }
 
-        disconnectButton.addEventListener("click", () => {
+  function setExpression(expression) {
+    const selected = expressionStates.includes(expression)
+      ? expression
+      : "happy";
 
-            updateConnectionStatus(false);
+    if (robotPreview) {
+      expressionStates.forEach(state => {
+        robotPreview.classList.remove(state);
+      });
 
-            setExpression("sleeping");
-
-            addNotification(
-                "Robot disconnected from dashboard.",
-                "info"
-            );
-
-        });
-
+      robotPreview.classList.add(selected);
+      robotPreview.dataset.expression = selected;
     }
 
-
-    /* DISPLAY ON / OFF */
-
-    const displayButton =
-        document.getElementById("displayToggleBtn");
-
-    let displayEnabled = true;
-
-    if (displayButton) {
-
-        displayButton.addEventListener("click", () => {
-
-            displayEnabled = !displayEnabled;
-
-            displayButton.textContent = displayEnabled
-                ? "Turn Display Off"
-                : "Turn Display On";
-
-            addNotification(
-                "Display preference changed. Hardware support is required to apply it.",
-                "info"
-            );
-
-        });
-
+    if (currentExpression) {
+      currentExpression.textContent =
+        selected.charAt(0).toUpperCase() + selected.slice(1);
     }
+  }
 
+  function connectRobot() {
+    if (connected) return;
 
-    /* SOUND ON / OFF */
+    addNotification(
+      "Robot pairing is not configured yet. The website preview is available.",
+      "info"
+    );
+  }
 
-    const soundButton =
-        document.getElementById("soundToggleBtn");
-
-    let soundEnabled = true;
-
-    if (soundButton) {
-
-        soundButton.addEventListener("click", () => {
-
-            soundEnabled = !soundEnabled;
-
-            soundButton.textContent = soundEnabled
-                ? "Turn Sound Off"
-                : "Turn Sound On";
-
-            App.settings.sound = soundEnabled;
-
-            addNotification(
-                "Sound preference updated.",
-                "success"
-            );
-
-        });
-
+  function disconnectRobot() {
+    if (window.AKRONARobot) {
+      window.AKRONARobot.disconnect();
+    } else {
+      updateConnectionStatus(false);
     }
+  }
 
+  if (connectButton) {
+    connectButton.addEventListener("click", connectRobot);
+  }
 
-    /* PUBLIC DASHBOARD API */
+  if (disconnectButton) {
+    disconnectButton.addEventListener("click", disconnectRobot);
+  }
 
-    window.AKRONADashboard = {
+  window.addEventListener("akrona:robot-status", event => {
+    updateConnectionStatus(event.detail?.connected === true);
+  });
 
-        setExpression,
+  updateConnectionStatus(false);
+  setExpression("happy");
 
-        setBattery(percent) {
+  window.AKRONADashboard = {
+    updateConnectionStatus,
+    setExpression,
+    getConnectionStatus: () => connected
+  };
 
-            const value = Math.max(
-                0,
-                Math.min(100, Number(percent))
-            );
-
-            const dashboardBattery =
-                document.getElementById("dashboardBattery");
-
-            const headerBattery =
-                document.getElementById("batteryStatus");
-
-            if (dashboardBattery) {
-                dashboardBattery.textContent = value + "%";
-            }
-
-            if (headerBattery) {
-                headerBattery.textContent = "Battery: " + value + "%";
-            }
-
-        },
-
-        setWiFiStatus(status) {
-
-            const dashboardWifi =
-                document.getElementById("dashboardWifi");
-
-            const headerWifi =
-                document.getElementById("wifiStatus");
-
-            if (dashboardWifi) {
-                dashboardWifi.textContent = status;
-            }
-
-            if (headerWifi) {
-                headerWifi.textContent = "Wi-Fi: " + status;
-            }
-
-        },
-
-        setExpression,
-
-        setConnection(connected) {
-            updateConnectionStatus(connected);
-        }
-
-    };
-
-
-    // Initial dashboard values.
-
-    updateConnectionStatus(false);
-
-    setExpression("happy");
-
+  console.log("A.KRONA dashboard initialized.");
 }
