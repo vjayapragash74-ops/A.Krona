@@ -1,135 +1,118 @@
 export function initializeCustomizer({ App, addNotification }) {
-  const themeSelect = document.getElementById("themeSelect");
-  const accentColor = document.getElementById("accentColor");
-  const brightnessControl = document.getElementById("brightnessControl");
-  const animationSpeed = document.getElementById("animationSpeed");
-  const saveButton = document.getElementById("saveCustomizationBtn");
-
-  const STORAGE_KEY = "akrona-customization";
+  const STORAGE_KEY = "akrona-customizer";
 
   const defaults = {
     theme: "dark",
-    accent: "#2589ff",
-    brightness: 100,
-    animationSpeed: 1
+    accent: "#2196f3",
+    fontSize: "medium",
+    animationSpeed: 1,
+    compactMode: false
   };
 
-  let settings = { ...defaults };
+  let preferences;
 
-  function loadSettings() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-
-      if (saved && typeof saved === "object") {
-        settings = {
-          theme: ["dark", "light", "midnight"].includes(saved.theme)
-            ? saved.theme : defaults.theme,
-          accent: /^#[0-9a-f]{6}$/i.test(saved.accent || "")
-            ? saved.accent : defaults.accent,
-          brightness: Math.max(50, Math.min(100, Number(saved.brightness) || 100)),
-          animationSpeed: Math.max(0.5, Math.min(2, Number(saved.animationSpeed) || 1))
-        };
-      }
-    } catch {
-      settings = { ...defaults };
-    }
+  try {
+    preferences = {
+      ...defaults,
+      ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")
+    };
+  } catch {
+    preferences = { ...defaults };
   }
 
-  function applySettings() {
-    document.documentElement.dataset.theme = settings.theme;
+  const themeSelect = document.getElementById("themeSelect");
+  const accentPicker = document.getElementById("accentColor");
+  const fontSelect = document.getElementById("fontSize");
+  const animationSlider = document.getElementById("animationSpeed");
+  const compactToggle = document.getElementById("compactMode");
+  const resetButton = document.getElementById("resetCustomizer");
 
-    document.documentElement.style.setProperty(
-      "--accent-color",
-      settings.accent
-    );
+  function applyPreferences() {
+    const root = document.documentElement;
 
-    document.documentElement.style.setProperty(
-      "--app-brightness",
-      String(settings.brightness / 100)
-    );
-
-    document.documentElement.style.setProperty(
+    root.dataset.theme = preferences.theme;
+    root.style.setProperty("--accent-color", preferences.accent);
+    root.style.setProperty(
       "--animation-speed",
-      `${settings.animationSpeed}s`
+      `${preferences.animationSpeed}s`
     );
 
-    if (themeSelect) themeSelect.value = settings.theme;
-    if (accentColor) accentColor.value = settings.accent;
-    if (brightnessControl) brightnessControl.value = settings.brightness;
-    if (animationSpeed) animationSpeed.value = settings.animationSpeed;
-  }
+    root.dataset.fontSize = preferences.fontSize;
+    root.classList.toggle("compact-mode", preferences.compactMode);
 
-  function readControls() {
-    if (themeSelect) settings.theme = themeSelect.value;
-
-    if (accentColor && /^#[0-9a-f]{6}$/i.test(accentColor.value)) {
-      settings.accent = accentColor.value;
+    if (themeSelect) themeSelect.value = preferences.theme;
+    if (accentPicker) accentPicker.value = preferences.accent;
+    if (fontSelect) fontSelect.value = preferences.fontSize;
+    if (animationSlider) {
+      animationSlider.value = preferences.animationSpeed;
     }
-
-    if (brightnessControl) {
-      settings.brightness = Math.max(
-        50,
-        Math.min(100, Number(brightnessControl.value) || 100)
-      );
-    }
-
-    if (animationSpeed) {
-      settings.animationSpeed = Math.max(
-        0.5,
-        Math.min(2, Number(animationSpeed.value) || 1)
-      );
+    if (compactToggle) {
+      compactToggle.checked = preferences.compactMode;
     }
   }
 
-  function saveCustomization() {
-    readControls();
-    applySettings();
-
+  function savePreferences() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-      addNotification("Your customization has been saved.", "success");
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(preferences)
+      );
     } catch {
-      addNotification("Could not save customization on this device.", "warning");
+      addNotification("Could not save customization.");
     }
+
+    applyPreferences();
 
     window.dispatchEvent(
-      new CustomEvent("akrona:customization-changed", {
-        detail: { ...settings }
+      new CustomEvent("akrona:customizer-changed", {
+        detail: { ...preferences }
       })
     );
   }
 
-  [themeSelect, accentColor, brightnessControl, animationSpeed]
-    .filter(Boolean)
-    .forEach(control => {
-      control.addEventListener("input", () => {
-        readControls();
-        applySettings();
-      });
+  themeSelect?.addEventListener("change", () => {
+    preferences.theme = themeSelect.value;
+    savePreferences();
+  });
 
-      control.addEventListener("change", () => {
-        readControls();
-        applySettings();
-      });
-    });
+  accentPicker?.addEventListener("input", () => {
+    preferences.accent = accentPicker.value;
+    savePreferences();
+  });
 
-  if (saveButton) {
-    saveButton.addEventListener("click", saveCustomization);
-  }
+  fontSelect?.addEventListener("change", () => {
+    preferences.fontSize = fontSelect.value;
+    savePreferences();
+  });
 
-  loadSettings();
-  applySettings();
+  animationSlider?.addEventListener("input", () => {
+    preferences.animationSpeed =
+      Number(animationSlider.value) || 1;
+    savePreferences();
+  });
+
+  compactToggle?.addEventListener("change", () => {
+    preferences.compactMode = compactToggle.checked;
+    savePreferences();
+  });
+
+  resetButton?.addEventListener("click", () => {
+    preferences = { ...defaults };
+    savePreferences();
+    addNotification("Dashboard appearance reset.", "success");
+  });
+
+  applyPreferences();
 
   window.AKRONACustomizer = {
-    applySettings,
-    saveCustomization,
-    getSettings: () => ({ ...settings }),
+    get: () => ({ ...preferences }),
+    update: changes => {
+      preferences = { ...preferences, ...changes };
+      savePreferences();
+    },
     reset: () => {
-      settings = { ...defaults };
-      applySettings();
-      saveCustomization();
+      preferences = { ...defaults };
+      savePreferences();
     }
   };
-
-  console.log("A.KRONA customizer initialized.");
 }
