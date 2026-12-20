@@ -1,0 +1,276 @@
+/* =========================================
+   A.KRONA ANIMATION STYLES
+   File: css/animations.css
+========================================= */
+
+
+/* BLUE ROBOT EYE GLOW */
+
+.robot-eye {
+    animation: eyeGlow 2s ease-in-out infinite alternate;
+}
+
+@keyframes eyeGlow {
+
+    from {
+        box-shadow:
+            0 0 8px #0088ff,
+            0 0 15px #0088ff;
+    }
+
+    to {
+        box-shadow:
+            0 0 18px #00aaff,
+            0 0 35px #0088ff;
+    }
+
+}
+
+
+/* BLINKING */
+
+.robot-preview.blinking .robot-eye {
+    animation: blink 0.25s ease-in-out;
+}
+
+@keyframes blink {
+
+    0%, 100% {
+        transform: scaleY(1);
+    }
+
+    50% {
+        transform: scaleY(0.12);
+    }
+
+}
+
+
+/* HAPPY EXPRESSION */
+
+.robot-preview.happy .robot-eye {
+    border-radius: 10px 10px 5px 5px;
+    transform: scaleY(0.85);
+}
+
+
+/* THINKING EXPRESSION */
+
+.robot-preview.thinking .robot-eye {
+    animation: thinking 1.5s ease-in-out infinite;
+}
+
+@keyframes thinking {
+
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-7px);
+    }
+
+}
+
+
+/* LISTENING EXPRESSION */
+
+.robot-preview.listening .robot-eye {
+    animation: listening 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes listening {
+
+    from {
+        transform: scale(0.9);
+        opacity: 0.7;
+    }
+
+    to {
+        transform: scale(1.1);
+        opacity: 1;
+    }
+
+}
+
+
+/* CONNECTING EXPRESSION */
+
+.robot-preview.connecting .robot-eye {
+    animation: connecting 1s linear infinite;
+}
+
+@keyframes connecting {
+
+    0% {
+        opacity: 0.3;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0.3;
+    }
+
+}
+
+
+/* SLEEPING EXPRESSION */
+
+.robot-preview.sleeping .robot-eye {
+    transform: scaleY(0.15);
+}
+
+
+/* EXCITED EXPRESSION */
+
+.robot-preview.excited .robot-eye {
+    animation: excited 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes excited {
+
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-10px);
+    }
+
+}
+
+
+/* WARNING EFFECT */
+
+.robot-preview.warning .robot-eye {
+    background: #ff5470;
+    box-shadow: 0 0 25px rgba(255, 84, 112, 0.7);
+}
+
+
+/* CUSTOM PULSE */
+
+.pulse-animation {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.05);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+
+}
+
+
+/* MUSIC VISUALIZER EFFECT */
+
+.music-visualizer.playing {
+    animation: musicPulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes musicPulse {
+
+    from {
+        box-shadow: 0 0 5px #007ac2;
+    }
+
+    to {
+        box-shadow: 0 0 25px #00aaff;
+    }
+
+}
+
+
+/* BUTTON GLOW */
+
+button:focus {
+    box-shadow: 0 0 15px rgba(0, 170, 255, 0.4);
+}
+
+
+/* SECTION APPEARANCE */
+
+.app-section.active {
+    animation: sectionAppear 0.3s ease-out;
+}
+
+@keyframes sectionAppear {
+
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+}
+
+
+/* NOTIFICATION APPEARANCE */
+
+.notification-item {
+    animation: notificationAppear 0.3s ease-out;
+}
+
+@keyframes notificationAppear {
+
+    from {
+        opacity: 0;
+        transform: translateX(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+}
+
+
+/* LOADING EFFECT */
+
+.loading-animation {
+    animation: loading 1s linear infinite;
+}
+
+@keyframes loading {
+
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+
+}
+
+
+/* REDUCE MOTION FOR ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+}
