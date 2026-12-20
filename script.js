@@ -1,9 +1,3 @@
-/* =========================================
-   A.KRONA MAIN APPLICATION CONTROLLER
-   File: script.js
-   Version: 1.0
-========================================= */
-
 import { initializeDashboard } from "./js/dashboard.js";
 import { initializeDisplay } from "./js/display.js";
 import { initializeExpressions } from "./js/expressions.js";
@@ -15,588 +9,325 @@ import { initializeGames } from "./js/games.js";
 import { initializeCustomizer } from "./js/customizer.js";
 import { initializeSettings } from "./js/settings.js";
 
-
-/* =========================================
-   APPLICATION STATE
-========================================= */
-
-const App = {
-    version: "1.0.0",
-
-    currentSection: "dashboard",
-
-    connected: false,
-
-    notifications: [],
-
-    settings: {
-        sound: true,
-        notifications: true,
-        language: "en",
-        theme: "dark"
-    }
-};
-
-
-/* =========================================
-   DOM HELPERS
-========================================= */
-
-const $ = (selector) => document.querySelector(selector);
-
-const $$ = (selector) => document.querySelectorAll(selector);
-
-
-/* =========================================
-   NAVIGATION
-========================================= */
-
-function initializeNavigation() {
-
-    const navigationButtons = $$("[data-section]");
-
-    navigationButtons.forEach(button => {
-
-        button.addEventListener("click", () => {
-
-            const sectionName = button.dataset.section;
-
-            openSection(sectionName);
-
-        });
-
-    });
-
-}
-
-
-function openSection(sectionName) {
-
-    const target = document.getElementById(sectionName);
-
-    if (!target) {
-        console.warn("Section not found:", sectionName);
-        return;
-    }
-
-    $$(".app-section").forEach(section => {
-        section.classList.remove("active");
-    });
-
-    target.classList.add("active");
-
-    App.currentSection = sectionName;
-
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
-
-}
-
-
-/* =========================================
-   CLOCK
-========================================= */
-
-function initializeClock() {
-
-    const clock = $("#clock");
-
-    if (!clock) return;
-
-    function updateClock() {
-
-        const now = new Date();
-
-        clock.textContent = now.toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit"
-        });
-
-    }
-
-    updateClock();
-
-    setInterval(updateClock, 1000);
-
-}
-
-
-/* =========================================
-   NOTIFICATIONS
-========================================= */
-
-function addNotification(message, type = "info") {
-
-    const notification = {
-        message,
-        type,
-        time: new Date()
-    };
-
-    App.notifications.unshift(notification);
-
-    if (App.notifications.length > 50) {
-        App.notifications.pop();
-    }
-
-    renderNotifications();
-
-}
-
-
-function renderNotifications() {
-
-    const list = $("#notificationList");
-
-    if (!list) return;
-
-    list.innerHTML = "";
-
-    if (App.notifications.length === 0) {
-
-        list.textContent = "No new notifications.";
-
-        return;
-
-    }
-
-    App.notifications.forEach(notification => {
-
-        const item = document.createElement("p");
-
-        item.textContent =
-            notification.message +
-            " — " +
-            notification.time.toLocaleTimeString();
-
-        item.classList.add("notification-item");
-
-        list.appendChild(item);
-
-    });
-
-}
-
-
-function initializeNotifications() {
-
-    const clearButton = $("#clearNotificationsBtn");
-
-    if (clearButton) {
-
-        clearButton.addEventListener("click", () => {
-
-            App.notifications = [];
-
-            renderNotifications();
-
-        });
-
-    }
-
-}
-
-
-/* =========================================
-   CONNECTION STATUS
-========================================= */
-
-function updateConnectionStatus(connected) {
-
-    App.connected = Boolean(connected);
-
-    const status = $("#connectionStatus");
-    const dashboardStatus = $("#dashboardConnection");
-    const mode = $("#robotMode");
-
-    if (status) {
-
-        status.textContent = connected
-            ? "● Connected"
-            : "● Disconnected";
-
-        status.style.color = connected
-            ? "var(--success)"
-            : "var(--danger)";
-
-    }
-
-    if (dashboardStatus) {
-
-        dashboardStatus.textContent = connected
-            ? "Robot connected"
-            : "Robot not connected";
-
-    }
-
-    if (mode) {
-
-        mode.textContent = connected
-            ? "Online"
-            : "Offline";
-
-    }
-
-}
-
-
-/* =========================================
-   GLOBAL BUTTON EVENTS
-========================================= */
-
-function initializeGlobalButtons() {
-
-    const restartButton = $("#restartRobotBtn");
-
-    if (restartButton) {
-
-        restartButton.addEventListener("click", () => {
-
-            if (!App.connected) {
-
-                addNotification(
-                    "Connect A.KRONA before requesting a restart.",
-                    "warning"
-                );
-
-                return;
-
-            }
-
-            addNotification(
-                "Restart request requires robot firmware support.",
-                "info"
-            );
-
-        });
-
-    }
-
-}
-
-
-/* =========================================
-   ERROR HANDLING
-========================================= */
-
-window.addEventListener("error", event => {
-
-    console.error("A.KRONA application error:", event.message);
-
-});
-
-window.addEventListener("unhandledrejection", event => {
-
-    console.error("A.KRONA asynchronous error:", event.reason);
-
-});
-
-
-/* =========================================
-   APPLICATION INITIALIZATION
-========================================= */
-
-function initializeApplication() {
-
-    console.log(
-        "A.KRONA Application Starting...",
-        App.version
-    );
-
-    initializeNavigation();
-
-    initializeClock();
-
-    initializeNotifications();
-
-    initializeGlobalButtons();
-
-
-    // Initialize application modules.
-
-    initializeDashboard({
-        App,
-        addNotification,
-        updateConnectionStatus
-    });
-
-    initializeDisplay({
-        App,
-        addNotification
-    });
-
-    initializeExpressions({
-        App,
-        addNotification
-    });
-
-    initializeMusic({
-        App,
-        addNotification
-    });
-
-    initializeAI({
-        App,
-        addNotification
-    });
-
-    initializeWiFi({
-        App,
-        addNotification,
-        updateConnectionStatus
-    });
-
-    initializeRobot({
-        App,
-        addNotification,
-        updateConnectionStatus
-    });
-
-    initializeGames({
-        App,
-        addNotification
-    });
-
-    initializeCustomizer({
-        App,
-        addNotification
-    });
-
-    initializeSettings({
-        App,
-        addNotification
-    });
-
-
-    // Open the dashboard first.
-
-    openSection("dashboard");
-
-    addNotification(
-        "Welcome to A.KRONA!",
-        "success"
-    );
-
-    console.log("A.KRONA Ready!");
-
-}
-
-
-/* =========================================
-   START APPLICATION
-========================================= */
-
-if (document.readyState === "loading") {
-
-    document.addEventListener(
-        "DOMContentLoaded",
-        initializeApplication,
-        { once: true }
-    );
-
-} else {
-
-    initializeApplication();
-
-}
-
-
-/* =========================================
-   PUBLIC APPLICATION API
-========================================= */
-
-window.AKRONA = {
-
-    version: App.version,
-
-    openSection,
-
-    addNotification,
-
-    updateConnectionStatus,
-
-    getState: () => ({
-        connected: App.connected,
-        currentSection: App.currentSection
-    })
-
-};
-import { initializeDashboard } from "./js/dashboard.js";
-import { initializeDisplay } from "./js/display.js";
-import { initializeExpressions } from "./js/expressions.js";
-import { initializeMusic } from "./js/music.js";
-import { initializeAI } from "./js/ai.js";
-import { initializeWiFi } from "./js/wifi.js";
-import { initializeRobot } from "./js/robot.js";
+/* =====================================
+   A.KRONA MAIN APPLICATION
+===================================== */
 
 const App = {
   name: "A.KRONA",
   version: "1.0.0",
-  initialized: false
+  started: false,
+  currentSection: "dashboard",
+  connected: false,
+  notifications: [],
+  soundEnabled: true
 };
 
-const $ = selector => document.querySelector(selector);
-const $$ = selector => document.querySelectorAll(selector);
+/* =====================================
+   NOTIFICATIONS
+===================================== */
 
 function addNotification(message, type = "info") {
-  const list = $("#notificationList");
+  const settings = window.AKRONASettings?.getSettings?.();
 
-  if (!list) {
-    console.log(`[A.KRONA ${type}] ${message}`);
+  if (settings && !settings.notifications) {
     return;
   }
 
-  const item = document.createElement("div");
-  item.className = `notification-item ${type}`;
+  const notification = {
+    id: Date.now() + Math.random(),
+    message: String(message),
+    type,
+    time: new Date()
+  };
 
-  const text = document.createElement("span");
-  text.textContent = message;
+  App.notifications.unshift(notification);
 
-  const time = document.createElement("small");
-  time.textContent = new Date().toLocaleTimeString();
-
-  item.append(text, time);
-  list.prepend(item);
-
-  while (list.children.length > 30) {
-    list.lastElementChild.remove();
+  if (App.notifications.length > 50) {
+    App.notifications.pop();
   }
+
+  const list = document.getElementById("notificationList");
+
+  if (list) {
+    const item = document.createElement("div");
+    item.className = `notification-item notification-${type}`;
+    item.textContent = notification.message;
+    item.dataset.notificationId = String(notification.id);
+
+    list.prepend(item);
+
+    while (list.children.length > 50) {
+      list.lastElementChild.remove();
+    }
+  }
+
+  window.dispatchEvent(
+    new CustomEvent("akrona:notification", {
+      detail: notification
+    })
+  );
 }
 
+/* =====================================
+   CONNECTION STATUS
+===================================== */
+
+function updateConnectionStatus(connected) {
+  App.connected = Boolean(connected);
+
+  const status = App.connected
+    ? "Connected"
+    : "Not connected";
+
+  ["connectionStatus", "dashboardConnection"].forEach(id => {
+    const element = document.getElementById(id);
+
+    if (element) {
+      element.textContent = status;
+      element.dataset.status = App.connected
+        ? "connected"
+        : "disconnected";
+    }
+  });
+
+  window.dispatchEvent(
+    new CustomEvent("akrona:connection-changed", {
+      detail: { connected: App.connected }
+    })
+  );
+}
+
+/* =====================================
+   NAVIGATION
+===================================== */
+
 function initializeNavigation() {
-  const navigationButtons = $$("[data-section]");
+  const navigationButtons = document.querySelectorAll(
+    "[data-section]"
+  );
+
+  function openSection(sectionName) {
+    if (!sectionName) return;
+
+    App.currentSection = sectionName;
+
+    navigationButtons.forEach(button => {
+      const active =
+        button.dataset.section === sectionName;
+
+      button.classList.toggle("active", active);
+
+      if (active) {
+        button.setAttribute("aria-current", "page");
+      } else {
+        button.removeAttribute("aria-current");
+      }
+    });
+
+    document.querySelectorAll("[data-section-panel]")
+      .forEach(section => {
+        const active =
+          section.dataset.sectionPanel === sectionName;
+
+        section.hidden = !active;
+        section.classList.toggle("active", active);
+      });
+
+    window.dispatchEvent(
+      new CustomEvent("akrona:section-changed", {
+        detail: { section: sectionName }
+      })
+    );
+  }
 
   navigationButtons.forEach(button => {
     button.addEventListener("click", () => {
-      const sectionName = button.dataset.section;
-      if (!sectionName) return;
-
-      const target = document.getElementById(sectionName);
-      if (!target) {
-        console.warn(`Section not found: ${sectionName}`);
-        return;
-      }
-
-      $$(".app-section").forEach(section => {
-        section.classList.remove("active");
-      });
-
-      target.classList.add("active");
-
-      $$("[data-section]").forEach(navButton => {
-        const selected = navButton.dataset.section === sectionName;
-        navButton.classList.toggle("active", selected);
-        navButton.setAttribute("aria-current", selected ? "page" : "false");
-      });
-
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      openSection(button.dataset.section);
     });
   });
+
+  const initialSection =
+    document.querySelector("[data-section-panel].active")
+      ?.dataset.sectionPanel || "dashboard";
+
+  openSection(initialSection);
+
+  window.AKRONANavigation = {
+    openSection,
+    getCurrentSection: () => App.currentSection
+  };
 }
 
+/* =====================================
+   LIVE CLOCK
+===================================== */
+
 function initializeClock() {
-  const clock = $("#clock");
+  const clock = document.getElementById("clock");
+
   if (!clock) return;
 
   function updateClock() {
-    clock.textContent = new Date().toLocaleString([], {
-      weekday: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      day: "numeric",
-      month: "short"
-    });
+    const now = new Date();
+
+    clock.textContent = now.toLocaleTimeString(
+      undefined,
+      {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      }
+    );
+
+    clock.setAttribute("aria-label", now.toLocaleString());
   }
 
   updateClock();
   setInterval(updateClock, 1000);
 }
 
-function initializeNotifications() {
-  const clearButton = $("#clearNotificationsBtn");
-  const list = $("#notificationList");
+/* =====================================
+   CLEAR NOTIFICATIONS
+===================================== */
 
-  if (clearButton && list) {
-    clearButton.addEventListener("click", () => {
+function initializeNotifications() {
+  const clearButton = document.getElementById(
+    "clearNotificationsBtn"
+  );
+
+  if (!clearButton) return;
+
+  clearButton.addEventListener("click", () => {
+    App.notifications = [];
+
+    const list = document.getElementById("notificationList");
+
+    if (list) {
       list.replaceChildren();
-      addNotification("Notifications cleared.", "success");
-    });
+    }
+
+    addNotification("Notification list cleared.", "success");
+  });
+}
+
+/* =====================================
+   MODULE INITIALIZATION
+===================================== */
+
+function initializeModule(name, initializer, options) {
+  try {
+    initializer(options);
+    console.log(`A.KRONA: ${name} initialized.`);
+  } catch (error) {
+    console.error(
+      `A.KRONA: ${name} failed to initialize.`,
+      error
+    );
+
+    addNotification(
+      `${name} could not start. Check the browser console.`,
+      "warning"
+    );
   }
 }
 
-function initializeGlobalErrorHandling() {
+/* =====================================
+   ERROR HANDLING
+===================================== */
+
+function initializeErrorHandling() {
   window.addEventListener("error", event => {
-    console.error("A.KRONA application error:", event.error || event.message);
+    console.error("A.KRONA application error:", event.error);
   });
 
   window.addEventListener("unhandledrejection", event => {
-    console.error("A.KRONA rejected operation:", event.reason);
+    console.error("A.KRONA asynchronous error:", event.reason);
   });
 }
 
-function initializeServiceWorker() {
-  if (!("serviceWorker" in navigator)) return;
+/* =====================================
+   SERVICE WORKER
+===================================== */
 
-  window.addEventListener("load", async () => {
-    try {
-      await navigator.serviceWorker.register("./service-worker.js");
-      console.log("A.KRONA service worker registered.");
-    } catch (error) {
-      console.error("Service worker registration failed:", error);
-    }
-  });
+async function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) {
+    console.info("Service workers are not supported.");
+    return;
+  }
+
+  try {
+    await navigator.serviceWorker.register("./service-worker.js");
+    console.log("A.KRONA service worker registered.");
+  } catch (error) {
+    console.warn("Service worker registration failed:", error);
+  }
 }
 
-function initializeApplication() {
-  if (App.initialized) return;
+/* =====================================
+   START APPLICATION
+===================================== */
 
-  App.initialized = true;
+function startAKRONA() {
+  if (App.started) return;
 
-  initializeGlobalErrorHandling();
+  App.started = true;
+
+  initializeErrorHandling();
   initializeNavigation();
   initializeClock();
   initializeNotifications();
 
-  const moduleContext = {
+  const options = {
     App,
-    addNotification
+    addNotification,
+    updateConnectionStatus
   };
 
-  try {
-    initializeDashboard(moduleContext);
-    initializeDisplay(moduleContext);
-    initializeExpressions(moduleContext);
-    initializeMusic(moduleContext);
-    initializeAI(moduleContext);
-    initializeWiFi(moduleContext);
-    initializeRobot(moduleContext);
+  initializeModule("Dashboard", initializeDashboard, options);
+  initializeModule("Display", initializeDisplay, options);
+  initializeModule("Expressions", initializeExpressions, options);
+  initializeModule("Music", initializeMusic, options);
+  initializeModule("AI Assistant", initializeAI, options);
+  initializeModule("Wi-Fi", initializeWiFi, options);
+  initializeModule("Robot", initializeRobot, options);
+  initializeModule("Games", initializeGames, options);
+  initializeModule("Customizer", initializeCustomizer, options);
+  initializeModule("Settings", initializeSettings, options);
 
-    addNotification("A.KRONA dashboard initialized.", "success");
+  window.AKRONA = {
+    App,
+    addNotification,
+    updateConnectionStatus,
 
-    console.log("A.KRONA application initialized.");
-  } catch (error) {
-    console.error("A.KRONA initialization failed:", error);
-    addNotification("Some application features could not initialize.", "warning");
-  }
+    getStatus() {
+      return {
+        name: App.name,
+        version: App.version,
+        connected: App.connected,
+        currentSection: App.currentSection,
+        started: App.started
+      };
+    }
+  };
 
-  initializeServiceWorker();
+  registerServiceWorker();
+
+  addNotification("Welcome to A.KRONA!", "success");
+
+  console.log(`A.KRONA ${App.version} started successfully.`);
 }
 
-window.AKRONA = {
-  App,
-  addNotification,
-  initializeApplication,
-  getElement: $,
-  getElements: $$
-};
+/* =====================================
+   WAIT FOR HTML
+===================================== */
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initializeApplication, {
-    once: true
-  });
+  document.addEventListener(
+    "DOMContentLoaded",
+    startAKRONA,
+    { once: true }
+  );
 } else {
-  initializeApplication();
+  startAKRONA();
 }
