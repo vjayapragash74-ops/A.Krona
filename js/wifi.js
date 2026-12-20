@@ -1,108 +1,53 @@
 export function initializeWiFi({ App, addNotification }) {
-  const wifiStatus = document.getElementById("wifiStatus");
-  const dashboardWifi = document.getElementById("dashboardWifi");
-  const connectionStatus = document.getElementById("connectionStatus");
-
-  let lastOnlineState = navigator.onLine;
+  const status = document.getElementById("wifiStatus");
+  const onlineStatus = document.getElementById("onlineStatus");
+  const checkButton = document.getElementById("checkWiFi");
+  const details = document.getElementById("wifiDetails");
 
   function updateWiFiStatus() {
     const online = navigator.onLine;
 
-    if (wifiStatus) {
-      wifiStatus.textContent = online ? "Online" : "Offline";
-      wifiStatus.classList.toggle("online", online);
-      wifiStatus.classList.toggle("offline", !online);
+    App.internetConnected = online;
+
+    if (status) {
+      status.textContent = online ? "● Online" : "● Offline";
+      status.classList.toggle("online", online);
+      status.classList.toggle("offline", !online);
     }
 
-    if (dashboardWifi) {
-      dashboardWifi.textContent = online ? "Connected" : "No Internet";
+    if (onlineStatus) {
+      onlineStatus.textContent = online ? "Online" : "Offline";
     }
 
-    if (connectionStatus) {
-      connectionStatus.dataset.internet = online ? "online" : "offline";
-    }
-
-    if (online !== lastOnlineState) {
-      addNotification(
-        online
-          ? "Internet connection restored."
-          : "Internet connection lost. Offline features remain available.",
-        online ? "success" : "warning"
-      );
-
-      lastOnlineState = online;
+    if (details) {
+      details.textContent = online
+        ? "Your browser has an internet connection."
+        : "No internet connection. Local dashboard features remain available.";
     }
 
     window.dispatchEvent(
       new CustomEvent("akrona:internet-status", {
-        detail: {
-          online,
-          checkedAt: new Date().toISOString()
-        }
+        detail: { online }
       })
     );
   }
 
-  function getNetworkInformation() {
-    const connection =
-      navigator.connection ||
-      navigator.mozConnection ||
-      navigator.webkitConnection;
-
-    if (!connection) {
-      return {
-        online: navigator.onLine,
-        type: "Not available",
-        effectiveType: "Not available",
-        downlink: null
-      };
-    }
-
-    return {
-      online: navigator.onLine,
-      type: connection.type || "Unknown",
-      effectiveType: connection.effectiveType || "Unknown",
-      downlink: connection.downlink ?? null
-    };
-  }
-
-  function showNetworkDetails() {
-    const details = getNetworkInformation();
-
+  checkButton?.addEventListener("click", () => {
+    updateWiFiStatus();
     addNotification(
-      `Internet: ${details.online ? "Online" : "Offline"} | Network: ${details.effectiveType}`,
-      "info"
+      navigator.onLine
+        ? "Internet connection detected."
+        : "Browser is currently offline."
     );
+  });
 
-    return details;
-  }
-
-  function handleOnline() {
-    updateWiFiStatus();
-  }
-
-  function handleOffline() {
-    updateWiFiStatus();
-  }
-
-  window.addEventListener("online", handleOnline);
-  window.addEventListener("offline", handleOffline);
-
-  const connection =
-    navigator.connection ||
-    navigator.mozConnection ||
-    navigator.webkitConnection;
-
-  if (connection) {
-    connection.addEventListener("change", updateWiFiStatus);
-  }
+  window.addEventListener("online", updateWiFiStatus);
+  window.addEventListener("offline", updateWiFiStatus);
 
   updateWiFiStatus();
 
   window.AKRONAWiFi = {
-    refresh: updateWiFiStatus,
-    getNetworkInformation,
-    showNetworkDetails,
+    check: updateWiFiStatus,
     isOnline: () => navigator.onLine
   };
 }
