@@ -423,3 +423,180 @@ window.AKRONA = {
     })
 
 };
+import { initializeDashboard } from "./js/dashboard.js";
+import { initializeDisplay } from "./js/display.js";
+import { initializeExpressions } from "./js/expressions.js";
+import { initializeMusic } from "./js/music.js";
+import { initializeAI } from "./js/ai.js";
+import { initializeWiFi } from "./js/wifi.js";
+import { initializeRobot } from "./js/robot.js";
+
+const App = {
+  name: "A.KRONA",
+  version: "1.0.0",
+  initialized: false
+};
+
+const $ = selector => document.querySelector(selector);
+const $$ = selector => document.querySelectorAll(selector);
+
+function addNotification(message, type = "info") {
+  const list = $("#notificationList");
+
+  if (!list) {
+    console.log(`[A.KRONA ${type}] ${message}`);
+    return;
+  }
+
+  const item = document.createElement("div");
+  item.className = `notification-item ${type}`;
+
+  const text = document.createElement("span");
+  text.textContent = message;
+
+  const time = document.createElement("small");
+  time.textContent = new Date().toLocaleTimeString();
+
+  item.append(text, time);
+  list.prepend(item);
+
+  while (list.children.length > 30) {
+    list.lastElementChild.remove();
+  }
+}
+
+function initializeNavigation() {
+  const navigationButtons = $$("[data-section]");
+
+  navigationButtons.forEach(button => {
+    button.addEventListener("click", () => {
+      const sectionName = button.dataset.section;
+      if (!sectionName) return;
+
+      const target = document.getElementById(sectionName);
+      if (!target) {
+        console.warn(`Section not found: ${sectionName}`);
+        return;
+      }
+
+      $$(".app-section").forEach(section => {
+        section.classList.remove("active");
+      });
+
+      target.classList.add("active");
+
+      $$("[data-section]").forEach(navButton => {
+        const selected = navButton.dataset.section === sectionName;
+        navButton.classList.toggle("active", selected);
+        navButton.setAttribute("aria-current", selected ? "page" : "false");
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+}
+
+function initializeClock() {
+  const clock = $("#clock");
+  if (!clock) return;
+
+  function updateClock() {
+    clock.textContent = new Date().toLocaleString([], {
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      day: "numeric",
+      month: "short"
+    });
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+}
+
+function initializeNotifications() {
+  const clearButton = $("#clearNotificationsBtn");
+  const list = $("#notificationList");
+
+  if (clearButton && list) {
+    clearButton.addEventListener("click", () => {
+      list.replaceChildren();
+      addNotification("Notifications cleared.", "success");
+    });
+  }
+}
+
+function initializeGlobalErrorHandling() {
+  window.addEventListener("error", event => {
+    console.error("A.KRONA application error:", event.error || event.message);
+  });
+
+  window.addEventListener("unhandledrejection", event => {
+    console.error("A.KRONA rejected operation:", event.reason);
+  });
+}
+
+function initializeServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("./service-worker.js");
+      console.log("A.KRONA service worker registered.");
+    } catch (error) {
+      console.error("Service worker registration failed:", error);
+    }
+  });
+}
+
+function initializeApplication() {
+  if (App.initialized) return;
+
+  App.initialized = true;
+
+  initializeGlobalErrorHandling();
+  initializeNavigation();
+  initializeClock();
+  initializeNotifications();
+
+  const moduleContext = {
+    App,
+    addNotification
+  };
+
+  try {
+    initializeDashboard(moduleContext);
+    initializeDisplay(moduleContext);
+    initializeExpressions(moduleContext);
+    initializeMusic(moduleContext);
+    initializeAI(moduleContext);
+    initializeWiFi(moduleContext);
+    initializeRobot(moduleContext);
+
+    addNotification("A.KRONA dashboard initialized.", "success");
+
+    console.log("A.KRONA application initialized.");
+  } catch (error) {
+    console.error("A.KRONA initialization failed:", error);
+    addNotification("Some application features could not initialize.", "warning");
+  }
+
+  initializeServiceWorker();
+}
+
+window.AKRONA = {
+  App,
+  addNotification,
+  initializeApplication,
+  getElement: $,
+  getElements: $$
+};
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initializeApplication, {
+    once: true
+  });
+} else {
+  initializeApplication();
+}
