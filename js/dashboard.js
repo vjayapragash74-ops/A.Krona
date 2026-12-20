@@ -1,111 +1,89 @@
 export function initializeDashboard({ App, addNotification }) {
   const connectionStatus = document.getElementById("connectionStatus");
+  const wifiStatus = document.getElementById("wifiStatus");
+  const batteryStatus = document.getElementById("batteryStatus");
+
   const dashboardConnection = document.getElementById("dashboardConnection");
+  const dashboardBattery = document.getElementById("dashboardBattery");
+  const dashboardWifi = document.getElementById("dashboardWifi");
+
+  const robotMode = document.getElementById("robotMode");
+  const currentExpression = document.getElementById("currentExpression");
+
   const connectButton = document.getElementById("connectRobotBtn");
   const disconnectButton = document.getElementById("disconnectRobotBtn");
-  const robotPreview = document.getElementById("robotPreview");
-  const currentExpression = document.getElementById("currentExpression");
-  const robotMode = document.getElementById("robotMode");
 
-  let connected = false;
-
-  const expressionStates = [
-    "happy",
-    "thinking",
-    "listening",
-    "connecting",
-    "sleeping",
-    "excited",
-    "warning"
-  ];
-
-  function updateConnectionStatus(value) {
-    connected = Boolean(value);
-
-    const label = connected ? "Connected" : "Not connected";
-
+  function updateStatus() {
     if (connectionStatus) {
-      connectionStatus.textContent = label;
-      connectionStatus.classList.toggle("online", connected);
-      connectionStatus.classList.toggle("offline", !connected);
+      connectionStatus.textContent = "● Disconnected";
     }
 
     if (dashboardConnection) {
-      dashboardConnection.textContent = label;
+      dashboardConnection.textContent = "Not connected";
+    }
+
+    if (wifiStatus) {
+      wifiStatus.textContent = "Wi-Fi: Not connected";
+    }
+
+    if (dashboardWifi) {
+      dashboardWifi.textContent = "Not connected";
+    }
+
+    if (batteryStatus) {
+      batteryStatus.textContent = "Battery: --%";
+    }
+
+    if (dashboardBattery) {
+      dashboardBattery.textContent = "--%";
     }
 
     if (robotMode) {
-      robotMode.textContent = connected
-        ? "Robot connected"
-        : "Web preview mode";
+      robotMode.textContent = "Local dashboard mode";
     }
 
-    if (connectButton) {
-      connectButton.disabled = connected;
-    }
-
-    if (disconnectButton) {
-      disconnectButton.disabled = !connected;
-    }
-  }
-
-  function setExpression(expression) {
-    const selected = expressionStates.includes(expression)
-      ? expression
-      : "happy";
-
-    if (robotPreview) {
-      expressionStates.forEach(state => {
-        robotPreview.classList.remove(state);
-      });
-
-      robotPreview.classList.add(selected);
-      robotPreview.dataset.expression = selected;
-    }
-
-    if (currentExpression) {
-      currentExpression.textContent =
-        selected.charAt(0).toUpperCase() + selected.slice(1);
-    }
-  }
-
-  function connectRobot() {
-    if (connected) return;
-
-    addNotification(
-      "Robot pairing is not configured yet. The website preview is available.",
-      "info"
-    );
-  }
-
-  function disconnectRobot() {
-    if (window.AKRONARobot) {
-      window.AKRONARobot.disconnect();
-    } else {
-      updateConnectionStatus(false);
-    }
+    App.connected = false;
   }
 
   if (connectButton) {
-    connectButton.addEventListener("click", connectRobot);
+    connectButton.addEventListener("click", () => {
+      addNotification(
+        "The dashboard is ready. Physical robot pairing is not configured yet.",
+        "info"
+      );
+    });
   }
 
   if (disconnectButton) {
-    disconnectButton.addEventListener("click", disconnectRobot);
+    disconnectButton.addEventListener("click", () => {
+      updateStatus();
+      addNotification("Robot status set to disconnected.", "info");
+    });
   }
 
+  if (currentExpression && !currentExpression.textContent.trim()) {
+    currentExpression.textContent = "Happy";
+  }
+
+  updateStatus();
+
   window.addEventListener("akrona:robot-status", event => {
-    updateConnectionStatus(event.detail?.connected === true);
+    const status = event.detail || {};
+
+    if (status.connected === true) {
+      App.connected = true;
+
+      if (connectionStatus) {
+        connectionStatus.textContent = "● Connected";
+      }
+
+      if (dashboardConnection) {
+        dashboardConnection.textContent = "Connected";
+      }
+    } else {
+      updateStatus();
+    }
   });
-
-  updateConnectionStatus(false);
-  setExpression("happy");
-
-  window.AKRONADashboard = {
-    updateConnectionStatus,
-    setExpression,
-    getConnectionStatus: () => connected
-  };
 
   console.log("A.KRONA dashboard initialized.");
 }
