@@ -1,308 +1,232 @@
 export function initializeRobot({ App, addNotification }) {
-  const elements = {
-    connectionStatus: document.getElementById("connectionStatus"),
-    dashboardConnection: document.getElementById("dashboardConnection"),
-    batteryStatus: document.getElementById("batteryStatus"),
-    dashboardBattery: document.getElementById("dashboardBattery"),
-    robotMode: document.getElementById("robotMode"),
-    displayToggle: document.getElementById("displayToggleBtn"),
-    soundToggle: document.getElementById("soundToggleBtn"),
-    restartButton: document.getElementById("restartRobotBtn")
+  const connectButton = document.getElementById("connectRobot");
+  const disconnectButton = document.getElementById("disconnectRobot");
+  const restartButton = document.getElementById("restartRobot");
+  const brightness = document.getElementById("robotBrightness");
+  const deviceName = document.getElementById("deviceName");
+
+  // Universal controller selection
+  const controllerSelect =
+    document.getElementById("controllerSelect");
+
+  const connectionStatus =
+    document.getElementById("connectionStatus");
+
+  const controllerInfo =
+    document.getElementById("controllerInfo");
+
+  const supportedControllers = {
+    esp8266: {
+      name: "ESP8266 NodeMCU",
+      connection: "Wi-Fi or USB serial",
+      transport: "wifi-or-serial"
+    },
+
+    pico_h: {
+      name: "Raspberry Pi Pico H",
+      connection: "USB serial or external wireless module",
+      transport: "serial"
+    }
   };
 
-  const state = {
-    connected: false,
-    displayEnabled: true,
-    soundEnabled: true,
-    battery: null,
-    deviceName: "A.KRONA",
-    firmwareVersion: "Not detected",
-    transport: null
-  };
+  let connected = false;
+  let transport = null;
 
-  const pendingCommands = [];
+  App.controller = localStorage.getItem("akrona-controller") || "esp8266";
+  App.connected = false;
 
-  function updateInterface() {
-    const status = state.connected ? "Connected" : "Not connected";
-
-    if (elements.connectionStatus) {
-      elements.connectionStatus.textContent = status;
-      elements.connectionStatus.classList.toggle(
-        "online",
-        state.connected
-      );
-      elements.connectionStatus.classList.toggle(
-        "offline",
-        !state.connected
-      );
-    }
-
-    if (elements.dashboardConnection) {
-      elements.dashboardConnection.textContent = status;
-    }
-
-    if (elements.batteryStatus) {
-      elements.batteryStatus.textContent =
-        state.battery === null ? "--" : `${state.battery}%`;
-    }
-
-    if (elements.dashboardBattery) {
-      elements.dashboardBattery.textContent =
-        state.battery === null ? "--" : `${state.battery}%`;
-    }
-
-    if (elements.robotMode) {
-      elements.robotMode.textContent = state.connected
-        ? "Robot connected"
-        : "Web preview mode";
-    }
-
-    if (elements.displayToggle) {
-      elements.displayToggle.textContent = state.displayEnabled
-        ? "Turn Display Off"
-        : "Turn Display On";
-    }
-
-    if (elements.soundToggle) {
-      elements.soundToggle.textContent = state.soundEnabled
-        ? "Turn Sound Off"
-        : "Turn Sound On";
-    }
+  function selectedController() {
+    return supportedControllers[App.controller]
+      ? App.controller
+      : "esp8266";
   }
 
-  function setConnectionStatus(connected) {
-    state.connected = Boolean(connected);
-    updateInterface();
+  function updateStatus() {
+    if (connectionStatus) {
+      connectionStatus.textContent = connected
+        ? `Connected - ${supportedControllers[App.controller].name}`
+        : `Disconnected - ${supportedControllers[App.controller].name}`;
+
+      connectionStatus.classList.toggle("online", connected);
+      connectionStatus.classList.toggle("offline", !connected);
+    }
+
+    if (controllerInfo) {
+      controllerInfo.textContent =
+        supportedControllers[App.controller].name;
+    }
+
+    App.connected = connected;
 
     window.dispatchEvent(
       new CustomEvent("akrona:robot-status", {
         detail: {
-          connected: state.connected,
-          deviceName: state.deviceName
+          connected,
+          controller: App.controller
         }
       })
     );
   }
 
-  function sendCommand(type, data = {}) {
-    const command = {
-      device: "A.KRONA",
-      type,
-      data,
-      timestamp: new Date().toISOString()
-    };
-
-    if (!state.connected || !state.transport) {
-      pendingCommands.push(command);
-
-      addNotification(
-        "Command saved locally. Connect the robot to send it.",
-        "info"
-      );
-
-      return false;
-    }
-
-    try {
-      state.transport.send(JSON.stringify(command));
-      return true;
-    } catch (error) {
-      console.error("A.KRONA command failed:", error);
-
-      addNotification(
-        "Could not send the command to A.KRONA.",
-        "warning"
-      );
-
-      return false;
-    }
-  }
-
-  function setTransport(transport) {
-    if (!transport || typeof transport.send !== "function") {
-      throw new Error("Invalid A.KRONA communication transport.");
-    }
-
-    state.transport = transport;
-    setConnectionStatus(true);
-
-    addNotification("A.KRONA communication transport connected.", "success");
-  }
-
-  function disconnect() {
-    if (state.transport && typeof state.transport.close === "function") {
-      try {
-        state.transport.close();
-      } catch (error) {
-        console.warn("Transport closing error:", error);
-      }
-    }
-
-    state.transport = null;
-    setConnectionStatus(false);
-
-    addNotification("Robot communication disconnected.", "info");
-  }
-
-  function sendDisplayMessage(detail) {
-    if (!detail || typeof detail.message !== "string") return;
-
-    sendCommand("display_text", {
-      message: detail.message,
-      size: detail.size || "medium",
-      color: detail.color || "#ffffff",
-      alignment: detail.alignment || "center"
-    });
-  }
-
-  function clearDisplay() {
-    sendCommand("display_clear");
-  }
-
-  function changeExpression(detail) {
-    if (!detail || !detail.id) return;
-
-    sendCommand("expression_change", {
-      id: detail.id,
-      name: detail.name,
-      emoji: detail.emoji,
-      category: detail.category
-    });
-  }
-
-  function handleAIAnswer(detail) {
-    if (!detail || typeof detail.answer !== "string") return;
-
-    sendCommand("ai_answer", {
-      answer: detail.answer
-    });
-  }
-
-  function toggleDisplay() {
-    state.displayEnabled = !state.displayEnabled;
-
-    sendCommand("display_power", {
-      enabled: state.displayEnabled
-    });
-
-    updateInterface();
-  }
-
-  function toggleSound() {
-    state.soundEnabled = !state.soundEnabled;
-
-    sendCommand("sound_power", {
-      enabled: state.soundEnabled
-    });
-
-    updateInterface();
-  }
-
-  function restartRobot() {
-    if (!state.connected) {
-      addNotification(
-        "Connect A.KRONA before requesting a restart.",
-        "warning"
-      );
+  function selectController(controller) {
+    if (!supportedControllers[controller]) {
+      addNotification("Unsupported controller selected.");
       return;
     }
 
-    const confirmed = window.confirm(
-      "Do you want to request an A.KRONA restart?"
-    );
-
-    if (!confirmed) return;
-
-    sendCommand("restart");
-
-    addNotification("Restart request sent.", "info");
-  }
-
-  function updateDeviceInformation(info = {}) {
-    if (typeof info.battery === "number") {
-      state.battery = Math.max(
-        0,
-        Math.min(100, Math.round(info.battery))
-      );
+    if (connected) {
+      addNotification("Disconnect before changing the controller.");
+      if (controllerSelect) {
+        controllerSelect.value = App.controller;
+      }
+      return;
     }
 
-    if (info.deviceName) {
-      state.deviceName = String(info.deviceName);
-    }
+    App.controller = controller;
+    localStorage.setItem("akrona-controller", controller);
 
-    if (info.firmwareVersion) {
-      state.firmwareVersion = String(info.firmwareVersion);
-    }
+    updateStatus();
 
-    updateInterface();
-
-    window.dispatchEvent(
-      new CustomEvent("akrona:device-information", {
-        detail: { ...state }
-      })
+    addNotification(
+      `${supportedControllers[controller].name} selected.`
     );
   }
 
-  function flushPendingCommands() {
-    if (!state.connected || !state.transport) return;
+  async function connect() {
+    if (connected) return;
 
-    while (pendingCommands.length > 0) {
-      const command = pendingCommands[0];
+    const controller = selectedController();
 
+    // USB serial connection, where supported by the browser
+    if ("serial" in navigator) {
       try {
-        state.transport.send(JSON.stringify(command));
-        pendingCommands.shift();
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+
+        transport = {
+          type: "serial",
+          port
+        };
+
+        connected = true;
+        updateStatus();
+
+        addNotification(
+          `${supportedControllers[controller].name} connected by USB.`,
+          "success"
+        );
+
+        return;
       } catch (error) {
-        console.error("Pending command failed:", error);
-        break;
+        addNotification(
+          "USB connection was cancelled or unavailable."
+        );
+        return;
       }
     }
+
+    addNotification(
+      "This browser does not support USB serial. A compatible Wi-Fi connection adapter is needed."
+    );
   }
 
-  window.addEventListener(
-    "akrona:display-message",
-    event => sendDisplayMessage(event.detail)
-  );
+  async function disconnect() {
+    connected = false;
 
-  window.addEventListener(
-    "akrona:display-clear",
-    clearDisplay
-  );
+    if (transport?.port) {
+      try {
+        await transport.port.close();
+      } catch (error) {
+        // Continue updating the website status.
+      }
+    }
 
-  window.addEventListener(
-    "akrona:expression-change",
-    event => changeExpression(event.detail)
-  );
+    transport = null;
+    updateStatus();
 
-  window.addEventListener(
-    "akrona:ai-answer",
-    event => handleAIAnswer(event.detail)
-  );
-
-  if (elements.displayToggle) {
-    elements.displayToggle.addEventListener("click", toggleDisplay);
+    addNotification("Robot disconnected.");
   }
 
-  if (elements.soundToggle) {
-    elements.soundToggle.addEventListener("click", toggleSound);
+  async function sendCommand(command, value = null) {
+    if (!connected || !transport) {
+      addNotification("Connect the robot before sending commands.");
+      return false;
+    }
+
+    const message = JSON.stringify({
+      device: "AKRONA",
+      controller: App.controller,
+      command,
+      value
+    }) + "\n";
+
+    if (transport.type === "serial") {
+      try {
+        const writer = transport.port.writable.getWriter();
+
+        await writer.write(
+          new TextEncoder().encode(message)
+        );
+
+        writer.releaseLock();
+        return true;
+      } catch (error) {
+        addNotification("Could not send the command.");
+        return false;
+      }
+    }
+
+    return false;
   }
 
-  if (elements.restartButton) {
-    elements.restartButton.addEventListener("click", restartRobot);
+  controllerSelect?.addEventListener("change", () => {
+    selectController(controllerSelect.value);
+  });
+
+  if (controllerSelect) {
+    controllerSelect.value = selectedController();
   }
 
-  updateInterface();
+  connectButton?.addEventListener("click", connect);
+  disconnectButton?.addEventListener("click", disconnect);
+
+  restartButton?.addEventListener("click", () => {
+    if (confirm("Send a restart command to A.KRONA?")) {
+      sendCommand("restart");
+    }
+  });
+
+  brightness?.addEventListener("input", () => {
+    sendCommand("brightness", Number(brightness.value));
+  });
+
+  deviceName?.addEventListener("change", () => {
+    App.deviceName = deviceName.value.trim() || "A.KRONA";
+  });
+
+  window.addEventListener("akrona:display-message", event => {
+    sendCommand("display", event.detail);
+  });
+
+  window.addEventListener("akrona:expression-changed", event => {
+    sendCommand("expression", event.detail.expression);
+  });
+
+  window.addEventListener("akrona:robot-status", event => {
+    if (event.detail?.connected === false && connected) {
+      disconnect();
+    }
+  });
+
+  updateStatus();
 
   window.AKRONARobot = {
-    connect: setTransport,
+    connect,
     disconnect,
     sendCommand,
-    sendDisplayMessage,
-    clearDisplay,
-    changeExpression,
-    updateDeviceInformation,
-    flushPendingCommands,
-    getState: () => ({ ...state }),
-    getPendingCommands: () => [...pendingCommands]
+    selectController,
+    getController: selectedController,
+    isConnected: () => connected,
+    supportedControllers
   };
 }
