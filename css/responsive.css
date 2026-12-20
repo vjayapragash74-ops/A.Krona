@@ -1,0 +1,262 @@
+/* =========================================
+   A.KRONA RESPONSIVE DESIGN
+   File: css/responsive.css
+========================================= */
+
+
+/* LARGE DESKTOP */
+
+@media screen and (min-width: 1400px) {
+
+    .main-content {
+        max-width: 1600px;
+        padding: 40px 5%;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .dashboard-card,
+    .control-card {
+        padding: 28px;
+    }
+
+    .brand h1 {
+        font-size: 28px;
+    }
+
+}
+
+
+/* STANDARD LAPTOP */
+
+@media screen and (min-width: 1025px) and (max-width: 1399px) {
+
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .main-content {
+        padding: 30px;
+    }
+
+}
+
+
+/* TABLETS */
+
+@media screen and (min-width: 601px) and (max-width: 1024px) {
+
+    .top-header {
+        padding: 15px 3%;
+    }
+
+    .header-status {
+        gap: 10px;
+    }
+
+    .main-navigation {
+        justify-content: flex-start;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+
+    .main-navigation button {
+        white-space: nowrap;
+    }
+
+    .main-content {
+        padding: 25px 3%;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .expression-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+}
+
+
+/* MOBILE PHONES */
+
+@media screen and (max-width: 600px) {
+
+    html,
+    body {
+        width: 100%;
+        overflow-x: hidden;
+    }
+
+    .app-container {
+        width: 100%;
+    }
+
+    .top-header {
+        width: 100%;
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .brand-logo {
+        width: 42px;
+        height: 42px;
+        font-size: 15px;
+    }
+
+    .brand h1 {
+        font-size: 20px;
+    }
+
+    .header-status {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        font-size: 11px;
+    }
+
+    .main-content {
+        width: 100%;
+        padding: 18px 12px;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-card,
+    .control-card {
+        width: 100%;
+        min-width: 0;
+        padding: 15px;
+    }
+
+    .expression-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .expression-item {
+        padding: 12px 5px;
+    }
+
+    .expression-item span {
+        font-size: 25px;
+    }
+
+    .button-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .button-group button {
+        width: 100%;
+        margin: 0;
+    }
+
+    .chat-input-area {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chat-input-area input,
+    .chat-input-area button {
+        width: 100%;
+    }
+
+    .robot-preview {
+        min-height: 150px;
+    }
+
+    .robot-eye {
+        width: 36px;
+        height: 45px;
+    }
+
+    .mobile-navigation {
+        display: flex;
+        position: sticky;
+        bottom: 0;
+        width: 100%;
+        z-index: 1000;
+        justify-content: space-around;
+        padding: 7px 2px;
+        background: #0c1423;
+        border-top: 1px solid var(--border);
+    }
+
+    .mobile-navigation button {
+        flex: 1;
+        min-width: 0;
+        font-size: 10px;
+        padding: 10px 2px;
+    }
+
+    .app-footer {
+        padding-bottom: 85px;
+    }
+
+}
+
+
+/* SMALL PHONES */
+
+@media screen and (max-width: 380px) {
+
+    .brand h1 {
+        font-size: 17px;
+    }
+
+    .app-section h2 {
+        font-size: 20px;
+    }
+
+    .expression-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    button {
+        font-size: 12px;
+        padding: 10px;
+    }
+
+}
+
+
+/* LANDSCAPE PHONES */
+
+@media screen and (max-height: 500px) and (orientation: landscape) {
+
+    .top-header {
+        min-height: 60px;
+    }
+
+    .mobile-navigation {
+        position: relative;
+    }
+
+    .robot-preview {
+        min-height: 120px;
+    }
+
+}
+
+
+/* ACCESSIBILITY AND TOUCH */
+
+@media (hover: none) {
+
+    button {
+        min-height: 42px;
+    }
+
+    .expression-item {
+        min-height: 65px;
+    }
+
+}
