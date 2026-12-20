@@ -1,148 +1,104 @@
 export function initializeGames({ App, addNotification }) {
   const gameArea = document.getElementById("gameArea");
-
-  const gameButtons = {
-    dino: document.getElementById("dinoGameBtn"),
-    memory: document.getElementById("memoryGameBtn"),
-    tic: document.getElementById("ticTacToeBtn"),
-    reaction: document.getElementById("reactionGameBtn"),
-    number: document.getElementById("numberGameBtn")
-  };
-
-  if (!gameArea) return;
+  const gameButtons = document.querySelectorAll("[data-game]");
+  const scoreDisplay = document.getElementById("gameScore");
 
   let score = 0;
-  let timer = null;
-  let secretNumber = 0;
+  let currentGame = null;
   let reactionStart = 0;
-  let reactionReady = false;
-  let board = Array(9).fill("");
-  let currentPlayer = "X";
+  let reactionTimer = null;
 
-  function stopGame() {
-    if (timer !== null) {
-      clearInterval(timer);
-      timer = null;
+  function updateScore(points) {
+    score += points;
+
+    if (scoreDisplay) {
+      scoreDisplay.textContent = `Score: ${score}`;
     }
   }
 
-  function showGame(title, content) {
-    stopGame();
+  function createButton(text, callback) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    button.addEventListener("click", callback);
+    return button;
+  }
+
+  function prepareGame(title) {
+    if (!gameArea) {
+      addNotification("Game area was not found in the dashboard.");
+      return false;
+    }
+
+    clearTimeout(reactionTimer);
+    currentGame = title;
+    score = 0;
+
     gameArea.replaceChildren();
 
     const heading = document.createElement("h3");
     heading.textContent = title;
 
-    const container = document.createElement("div");
-    container.className = "game-content";
-    container.appendChild(content);
+    gameArea.appendChild(heading);
 
-    gameArea.append(heading, container);
+    if (scoreDisplay) {
+      scoreDisplay.textContent = "Score: 0";
+    }
+
+    return true;
   }
 
-  function makeButton(label, callback) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
-    button.addEventListener("click", callback);
-    return button;
+  function showMessage(message) {
+    const result = document.createElement("p");
+    result.textContent = message;
+    gameArea?.appendChild(result);
   }
 
-  function showText(parent, value) {
-    const paragraph = document.createElement("p");
-    paragraph.textContent = value;
-    parent.appendChild(paragraph);
-    return paragraph;
-  }
+  // 1. Number guessing
+  function startNumberGame() {
+    if (!prepareGame("Number Guessing")) return;
 
-  // DINO-STYLE RUNNER
-  function startDinoGame() {
-    const content = document.createElement("div");
-    const scoreLabel = showText(content, "Score: 0");
-    const instruction = showText(content, "Tap Jump to collect points!");
+    const answer = Math.floor(Math.random() * 20) + 1;
+    const input = document.createElement("input");
 
-    const jumpButton = makeButton("Jump!", () => {
-      score += 1;
-      scoreLabel.textContent = `Score: ${score}`;
-      instruction.textContent = "Nice jump!";
+    input.type = "number";
+    input.min = "1";
+    input.max = "20";
+    input.placeholder = "Guess a number from 1 to 20";
+
+    const result = document.createElement("p");
+
+    const check = createButton("Check Guess", () => {
+      const guess = Number(input.value);
+
+      if (!Number.isInteger(guess) || guess < 1 || guess > 20) {
+        result.textContent = "Enter a number from 1 to 20.";
+      } else if (guess === answer) {
+        result.textContent = "Correct! You won!";
+        updateScore(10);
+      } else {
+        result.textContent =
+          guess < answer ? "Try a higher number!" : "Try a lower number!";
+      }
     });
 
-    score = 0;
-
-    content.appendChild(jumpButton);
-    content.appendChild(
-      makeButton("Restart", startDinoGame)
-    );
-
-    showGame("A.KRONA Runner", content);
+    gameArea.append(input, check, result);
   }
 
-  // MEMORY GAME
-  function startMemoryGame() {
-    const content = document.createElement("div");
-    const symbols = ["🤖", "⭐", "💙", "🎮"];
-    const cards = [...symbols, ...symbols]
-      .sort(() => Math.random() - 0.5);
-
-    let first = null;
-    let matched = 0;
-
-    const grid = document.createElement("div");
-    grid.className = "memory-grid";
-
-    cards.forEach(symbol => {
-      const card = makeButton("?", () => {
-        if (card.dataset.matched === "true" ||
-            card.textContent !== "?") return;
-
-        card.textContent = symbol;
-
-        if (!first) {
-          first = card;
-          return;
-        }
-
-        if (first.textContent === card.textContent) {
-          first.dataset.matched = "true";
-          card.dataset.matched = "true";
-          matched += 2;
-          first = null;
-
-          if (matched === cards.length) {
-            showText(content, "Excellent! You matched all pairs!");
-          }
-        } else {
-          const previous = first;
-          first = null;
-
-          setTimeout(() => {
-            if (previous.dataset.matched !== "true") {
-              previous.textContent = "?";
-              card.textContent = "?";
-            }
-          }, 700);
-        }
-      });
-
-      grid.appendChild(card);
-    });
-
-    content.appendChild(grid);
-    content.appendChild(makeButton("Restart", startMemoryGame));
-
-    showGame("Memory Match", content);
-  }
-
-  // TIC TAC TOE
+  // 2. Tic-tac-toe
   function startTicTacToe() {
-    board = Array(9).fill("");
-    currentPlayer = "X";
+    if (!prepareGame("Tic-Tac-Toe")) return;
 
-    const content = document.createElement("div");
-    const status = showText(content, "Player X's turn");
+    let board = Array(9).fill("");
+    let turn = "X";
+    let finished = false;
 
     const grid = document.createElement("div");
-    grid.className = "tic-grid";
+    grid.style.display = "grid";
+    grid.style.gridTemplateColumns = "repeat(3, 65px)";
+    grid.style.gap = "6px";
+
+    const result = document.createElement("p");
 
     function checkWinner() {
       const lines = [
@@ -154,7 +110,7 @@ export function initializeGames({ App, addNotification }) {
       return lines.some(([a, b, c]) =>
         board[a] &&
         board[a] === board[b] &&
-        board[b] === board[c]
+        board[a] === board[c]
       );
     }
 
@@ -162,118 +118,180 @@ export function initializeGames({ App, addNotification }) {
       grid.replaceChildren();
 
       board.forEach((value, index) => {
-        grid.appendChild(
-          makeButton(value || " ", () => {
-            if (board[index] || status.dataset.finished) return;
+        const cell = createButton(value || " ", () => {
+          if (finished || board[index]) return;
 
-            board[index] = currentPlayer;
+          board[index] = turn;
 
-            if (checkWinner()) {
-              status.textContent = `Player ${currentPlayer} wins!`;
-              status.dataset.finished = "true";
-            } else if (board.every(Boolean)) {
-              status.textContent = "It's a draw!";
-              status.dataset.finished = "true";
-            } else {
-              currentPlayer = currentPlayer === "X" ? "O" : "X";
-              status.textContent = `Player ${currentPlayer}'s turn`;
-            }
+          if (checkWinner()) {
+            result.textContent = `${turn} wins!`;
+            finished = true;
+            if (turn === "X") updateScore(10);
+          } else if (board.every(Boolean)) {
+            result.textContent = "It's a draw!";
+            finished = true;
+          } else {
+            turn = turn === "X" ? "O" : "X";
+            result.textContent = `${turn}'s turn`;
+          }
 
-            render();
-          })
-        );
+          render();
+        });
+
+        cell.style.height = "60px";
+        cell.style.fontSize = "24px";
+        grid.appendChild(cell);
       });
     }
 
-    content.appendChild(grid);
-    content.appendChild(makeButton("Restart", startTicTacToe));
-
-    showGame("Tic-Tac-Toe", content);
+    result.textContent = "X's turn";
+    gameArea.append(grid, result);
     render();
   }
 
-  // REACTION GAME
+  // 3. Memory game
+  function startMemoryGame() {
+    if (!prepareGame("Memory Match")) return;
+
+    const symbols = ["⭐", "💙", "🤖", "🎮", "⭐", "💙", "🤖", "🎮"];
+    const cards = symbols.sort(() => Math.random() - 0.5);
+
+    let first = null;
+    let locked = false;
+    let matches = 0;
+
+    const grid = document.createElement("div");
+    grid.style.display = "grid";
+    grid.style.gridTemplateColumns = "repeat(4, 55px)";
+    grid.style.gap = "6px";
+
+    cards.forEach((symbol, index) => {
+      const card = createButton("?", () => {
+        if (locked || card.dataset.open === "true") return;
+
+        card.textContent = symbol;
+        card.dataset.open = "true";
+
+        if (first === null) {
+          first = { card, symbol };
+          return;
+        }
+
+        if (first.symbol === symbol) {
+          matches++;
+          first = null;
+          updateScore(2);
+
+          if (matches === 4) {
+            showMessage("You matched every pair!");
+          }
+        } else {
+          locked = true;
+          const previous = first.card;
+          first = null;
+
+          setTimeout(() => {
+            previous.textContent = "?";
+            card.textContent = "?";
+            previous.dataset.open = "false";
+            card.dataset.open = "false";
+            locked = false;
+          }, 700);
+        }
+      });
+
+      card.dataset.open = "false";
+      card.style.height = "55px";
+      card.style.fontSize = "22px";
+      grid.appendChild(card);
+    });
+
+    gameArea.appendChild(grid);
+  }
+
+  // 4. Reaction game
   function startReactionGame() {
-    const content = document.createElement("div");
-    const status = showText(content, "Press Start and wait for GO!");
+    if (!prepareGame("Reaction Challenge")) return;
 
-    const startButton = makeButton("Start", () => {
-      reactionReady = false;
-      startButton.disabled = true;
-      status.textContent = "Wait for GO...";
-
-      const delay = 1500 + Math.random() * 3000;
-
-      timer = setTimeout(() => {
-        reactionReady = true;
-        reactionStart = performance.now();
-        status.textContent = "GO! Tap the button!";
-        startButton.disabled = false;
-      }, delay);
-    });
-
-    startButton.addEventListener("click", () => {
-      if (!reactionReady) return;
-
-      const reactionTime = Math.round(
-        performance.now() - reactionStart
-      );
-
-      reactionReady = false;
-      status.textContent = `Your reaction time: ${reactionTime} ms`;
-    });
-
-    content.appendChild(startButton);
-    showGame("Reaction Challenge", content);
-  }
-
-  // NUMBER GUESSING
-  function startNumberGame() {
-    secretNumber = Math.floor(Math.random() * 20) + 1;
-
-    const content = document.createElement("div");
-    const input = document.createElement("input");
-    input.type = "number";
-    input.min = "1";
-    input.max = "20";
-    input.placeholder = "Enter 1–20";
-
-    const status = showText(content, "Guess the secret number!");
-
-    const checkButton = makeButton("Check", () => {
-      const guess = Number(input.value);
-
-      if (!Number.isInteger(guess) || guess < 1 || guess > 20) {
-        status.textContent = "Enter a number from 1 to 20.";
-      } else if (guess === secretNumber) {
-        status.textContent = "Correct! You won!";
-      } else if (guess < secretNumber) {
-        status.textContent = "Try a higher number.";
-      } else {
-        status.textContent = "Try a lower number.";
+    const result = document.createElement("p");
+    const button = createButton("Wait...", () => {
+      if (button.dataset.ready !== "true") {
+        result.textContent = "Too early! Start again.";
+        clearTimeout(reactionTimer);
+        button.disabled = true;
+        return;
       }
+
+      const reaction = Date.now() - reactionStart;
+      result.textContent = `Your reaction time: ${reaction} ms`;
+
+      if (reaction < 500) updateScore(10);
+
+      button.disabled = true;
     });
 
-    content.append(input, checkButton);
-    content.appendChild(makeButton("New Number", startNumberGame));
+    gameArea.append(button, result);
 
-    showGame("Number Guessing", content);
+    const delay = 1500 + Math.random() * 3000;
+
+    reactionTimer = setTimeout(() => {
+      button.textContent = "CLICK NOW!";
+      button.dataset.ready = "true";
+      reactionStart = Date.now();
+    }, delay);
   }
 
-  gameButtons.dino?.addEventListener("click", startDinoGame);
-  gameButtons.memory?.addEventListener("click", startMemoryGame);
-  gameButtons.tic?.addEventListener("click", startTicTacToe);
-  gameButtons.reaction?.addEventListener("click", startReactionGame);
-  gameButtons.number?.addEventListener("click", startNumberGame);
+  // 5. Dino jump game
+  function startDinoGame() {
+    if (!prepareGame("Dino Jump")) return;
 
-  window.AKRONAGames = {
-    startDinoGame,
-    startMemoryGame,
-    startTicTacToe,
-    startReactionGame,
-    startNumberGame,
-    stopGame
+    let points = 0;
+    let playing = true;
+
+    const status = document.createElement("p");
+    status.textContent = "Press JUMP to collect points.";
+
+    const jump = createButton("JUMP!", () => {
+      if (!playing) return;
+
+      points++;
+      status.textContent = `Dino score: ${points}`;
+
+      updateScore(1);
+    });
+
+    const stop = createButton("Finish Game", () => {
+      playing = false;
+      jump.disabled = true;
+      status.textContent = `Game finished! Final score: ${points}`;
+    });
+
+    gameArea.append(status, jump, stop);
+  }
+
+  const games = {
+    number: startNumberGame,
+    tictactoe: startTicTacToe,
+    memory: startMemoryGame,
+    reaction: startReactionGame,
+    dino: startDinoGame
   };
 
-  console.log("A.KRONA games initialized.");
+  gameButtons.forEach(button => {
+    button.addEventListener("click", () => {
+      const game = button.dataset.game;
+
+      if (games[game]) {
+        games[game]();
+      }
+    });
+  });
+
+  window.AKRONAGames = {
+    start: name => games[name]?.(),
+    getScore: () => score,
+    available: Object.keys(games)
+  };
+
+  App.gamesAvailable = Object.keys(games);
 }
