@@ -1,453 +1,294 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
 
-    <meta name="theme-color" content="#080d18">
-    <meta name="description" content="A.KRONA - Smart Robot Companion Control App">
+  <title>A.KRONA | Smart Robot Dashboard</title>
 
-    <title>A.KRONA | Smart Robot Companion</title>
+  <meta name="description" content="A.KRONA universal robot control dashboard">
 
-    <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="css/animations.css">
-    <link rel="stylesheet" href="css/responsive.css">
-
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./css/animations.css">
+  <link rel="stylesheet" href="./css/responsive.css">
 </head>
 
 <body>
+  <div class="app-container">
 
-<div class="app-container">
-
-    <!-- HEADER -->
     <header class="top-header">
-
-        <div class="brand">
-            <div class="brand-logo">A.K</div>
-            <div>
-                <h1>A.KRONA</h1>
-                <p>Smart Robot Companion</p>
-            </div>
+      <div class="brand">
+        <div class="brand-logo">A</div>
+        <div>
+          <h1>A.KRONA</h1>
+          <p>SMART ROBOT SYSTEM</p>
         </div>
+      </div>
 
-        <div class="header-status">
-            <span id="connectionStatus">● Disconnected</span>
-            <span id="wifiStatus">Wi-Fi: --</span>
-            <span id="batteryStatus">Battery: --%</span>
-            <span id="clock">00:00</span>
-        </div>
-
+      <div class="header-status">
+        <span id="wifiStatus">Wi-Fi: Checking</span>
+        <span id="connectionStatus">Disconnected</span>
+        <span id="currentTime">--:--</span>
+      </div>
     </header>
 
-
-    <!-- MAIN NAVIGATION -->
     <nav class="main-navigation">
-
-        <button data-section="dashboard">Dashboard</button>
-        <button data-section="display">Display</button>
-        <button data-section="expressions">Expressions</button>
-        <button data-section="music">Music</button>
-        <button data-section="ai">AI Assistant</button>
-        <button data-section="games">Games</button>
-        <button data-section="customizer">Customizer</button>
-        <button data-section="settings">Settings</button>
-
+      <button data-section="dashboard" class="active">Dashboard</button>
+      <button data-section="display">Display</button>
+      <button data-section="expressions">Expressions</button>
+      <button data-section="music">Music</button>
+      <button data-section="ai">AI Assistant</button>
+      <button data-section="games">Games</button>
+      <button data-section="customizer">Customizer</button>
+      <button data-section="settings">Settings</button>
     </nav>
 
-
-    <!-- MAIN CONTENT -->
     <main class="main-content">
 
-
-        <!-- DASHBOARD -->
-        <section id="dashboard" class="app-section active">
-
-            <h2>Welcome to A.KRONA</h2>
-            <p>Your robot control centre.</p>
-
-            <div class="dashboard-grid">
-
-                <article class="dashboard-card robot-card">
-                    <h3>Robot Preview</h3>
-
-                    <div id="robotPreview" class="robot-preview">
-                        <div id="robotEyeLeft" class="robot-eye"></div>
-                        <div id="robotEyeRight" class="robot-eye"></div>
-                    </div>
-
-                    <p id="currentExpression">Expression: Happy</p>
-                </article>
-
-
-                <article class="dashboard-card">
-                    <h3>Connection</h3>
-                    <p id="dashboardConnection">Not connected</p>
-                    <button id="connectRobotBtn">Connect Robot</button>
-                    <button id="disconnectRobotBtn">Disconnect</button>
-                </article>
-
-
-                <article class="dashboard-card">
-                    <h3>Quick Controls</h3>
-                    <button id="displayToggleBtn">Display On / Off</button>
-                    <button id="soundToggleBtn">Sound On / Off</button>
-                    <button id="restartRobotBtn">Restart Robot</button>
-                </article>
-
-
-                <article class="dashboard-card">
-                    <h3>Robot Information</h3>
-                    <p>Battery: <span id="dashboardBattery">--%</span></p>
-                    <p>Wi-Fi: <span id="dashboardWifi">Unknown</span></p>
-                    <p>Device: A.KRONA</p>
-                    <p>Mode: <span id="robotMode">Offline</span></p>
-                </article>
-
-            </div>
-
-        </section>
-
-
-        <!-- DISPLAY CONTROL -->
-        <section id="display" class="app-section">
-
-            <h2>Robot Display Control</h2>
-            <p>Send your own text to the physical robot display.</p>
-
-            <div class="control-card">
-
-                <label for="displayText">Enter your message</label>
-
-                <textarea
-                    id="displayText"
-                    placeholder="Type something for A.KRONA..."
-                    maxlength="200">
-                </textarea>
-
-                <label for="displaySize">Text Size</label>
-                <select id="displaySize">
-                    <option value="small">Small</option>
-                    <option value="medium" selected>Medium</option>
-                    <option value="large">Large</option>
-                </select>
-
-                <label for="displayColor">Text Colour</label>
-                <input type="color" id="displayColor" value="#00aaff">
-
-                <label for="displayAlignment">Alignment</label>
-                <select id="displayAlignment">
-                    <option value="left">Left</option>
-                    <option value="center">Center</option>
-                    <option value="right">Right</option>
-                </select>
-
-                <div class="button-group">
-                    <button id="sendDisplayBtn">Send to Robot</button>
-                    <button id="clearDisplayBtn">Clear</button>
-                </div>
-
-                <div id="displayPreview" class="display-preview">
-                    Display Preview
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- EXPRESSIONS -->
-        <section id="expressions" class="app-section">
-
-            <h2>Expression Studio</h2>
-            <p>Explore 45+ robot expressions and reactions.</p>
-
-            <div class="expression-controls">
-
-                <button id="randomExpressionBtn">Random Expression</button>
-                <button id="autoExpressionBtn">Automatic Mode</button>
-                <button id="manualExpressionBtn">Manual Mode</button>
-
-            </div>
-
-            <div class="control-card">
-
-                <label for="expressionCategory">Expression Category</label>
-
-                <select id="expressionCategory">
-                    <option value="all">All Expressions</option>
-                    <option value="happy">Happy</option>
-                    <option value="sad">Sad</option>
-                    <option value="thinking">Thinking</option>
-                    <option value="communication">Communication</option>
-                    <option value="reactions">Reactions</option>
-                    <option value="friendship">Friendship</option>
-                    <option value="gaming">Gaming</option>
-                    <option value="technology">Technology</option>
-                    <option value="warnings">Warnings</option>
-                    <option value="special">Special</option>
-                </select>
-
-                <div id="expressionGrid" class="expression-grid">
-                    <!-- Expressions will be added by expressions.js -->
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- MUSIC -->
-        <section id="music" class="app-section">
-
-            <h2>Music & Media Centre</h2>
-
-            <div class="control-card">
-
-                <div id="musicVisualizer" class="music-visualizer">
-                    MUSIC
-                </div>
-
-                <h3 id="trackTitle">No track selected</h3>
-                <p id="trackArtist">Choose an audio file</p>
-
-                <input
-                    type="file"
-                    id="musicFile"
-                    accept="audio/*">
-
-                <audio id="audioPlayer" controls></audio>
-
-                <div class="button-group">
-                    <button id="previousTrackBtn">Previous</button>
-                    <button id="playPauseBtn">Play / Pause</button>
-                    <button id="nextTrackBtn">Next</button>
-                </div>
-
-                <label for="volumeControl">Volume</label>
-                <input
-                    type="range"
-                    id="volumeControl"
-                    min="0"
-                    max="100"
-                    value="70">
-
-                <button id="muteBtn">Mute / Unmute</button>
-
-            </div>
-
-        </section>
-
-
-        <!-- AI ASSISTANT -->
-        <section id="ai" class="app-section">
-
-            <h2>A.KRONA AI Assistant</h2>
-            <p>Chat and interact with your robot companion.</p>
-
-            <div class="control-card">
-
-                <div id="chatMessages" class="chat-messages">
-                    <p class="assistant-message">
-                        Hello! I am A.KRONA. How can I help?
-                    </p>
-                </div>
-
-                <div class="chat-input-area">
-
-                    <input
-                        type="text"
-                        id="aiInput"
-                        placeholder="Ask A.KRONA something...">
-
-                    <button id="sendAIButton">Send</button>
-
-                </div>
-
-                <div class="button-group">
-                    <button id="voiceInputBtn">Voice Input</button>
-                    <button id="readAnswerBtn">Read Answer</button>
-                    <button id="clearChatBtn">Clear Chat</button>
-                </div>
-
-                <p id="aiStatus">AI Status: Offline</p>
-
-            </div>
-
-        </section>
-
-
-        <!-- GAMES -->
-        <section id="games" class="app-section">
-
-            <h2>Game Zone</h2>
-
-            <div class="dashboard-grid">
-
-                <article class="dashboard-card">
-                    <h3>Dinosaur Runner</h3>
-                    <p>Jump and avoid obstacles.</p>
-                    <button id="dinoGameBtn">Play Game</button>
-                </article>
-
-                <article class="dashboard-card">
-                    <h3>Memory Game</h3>
-                    <p>Test your memory.</p>
-                    <button id="memoryGameBtn">Play Game</button>
-                </article>
-
-                <article class="dashboard-card">
-                    <h3>Tic-Tac-Toe</h3>
-                    <p>Play a classic strategy game.</p>
-                    <button id="ticTacToeBtn">Play Game</button>
-                </article>
-
-                <article class="dashboard-card">
-                    <h3>Reaction Challenge</h3>
-                    <p>Test your reaction speed.</p>
-                    <button id="reactionGameBtn">Play Game</button>
-                </article>
-
-                <article class="dashboard-card">
-                    <h3>Number Guessing</h3>
-                    <p>Guess the secret number.</p>
-                    <button id="numberGameBtn">Play Game</button>
-                </article>
-
-            </div>
-
-            <div id="gameArea" class="game-area">
-                Select a game to begin.
-            </div>
-
-        </section>
-
-
-        <!-- CUSTOMIZER -->
-        <section id="customizer" class="app-section">
-
-            <h2>A.KRONA Customizer</h2>
-
-            <div class="control-card">
-
-                <label for="themeSelect">App Theme</label>
-                <select id="themeSelect">
-                    <option value="dark">Dark</option>
-                    <option value="midnight">Midnight</option>
-                    <option value="blue">Blue</option>
-                    <option value="purple">Purple</option>
-                </select>
-
-                <label for="accentColor">Accent Colour</label>
-                <input type="color" id="accentColor" value="#00aaff">
-
-                <label for="brightnessControl">Display Brightness</label>
-                <input
-                    type="range"
-                    id="brightnessControl"
-                    min="0"
-                    max="100"
-                    value="80">
-
-                <label for="animationSpeed">Animation Speed</label>
-                <select id="animationSpeed">
-                    <option value="slow">Slow</option>
-                    <option value="normal" selected>Normal</option>
-                    <option value="fast">Fast</option>
-                </select>
-
-                <button id="saveCustomizationBtn">
-                    Save Customization
-                </button>
-
-            </div>
-
-        </section>
-
-
-        <!-- SETTINGS -->
-        <section id="settings" class="app-section">
-
-            <h2>Settings & Device Management</h2>
-
-            <div class="control-card">
-
-                <h3>General Settings</h3>
-
-                <label for="languageSelect">Language</label>
-                <select id="languageSelect">
-                    <option value="en">English</option>
-                    <option value="ta">Tamil</option>
-                    <option value="hi">Hindi</option>
-                </select>
-
-                <label>
-                    <input type="checkbox" id="notificationsToggle" checked>
-                    Enable Notifications
-                </label>
-
-                <label>
-                    <input type="checkbox" id="soundEffectsToggle" checked>
-                    Enable Sound Effects
-                </label>
-
-                <h3>Device Information</h3>
-
-                <p>Device Name: <span id="deviceName">A.KRONA</span></p>
-                <p>Firmware: <span id="firmwareVersion">Not detected</span></p>
-                <p>IP Address: <span id="robotIP">Not connected</span></p>
-
-                <button id="diagnosticsBtn">Run Diagnostics</button>
-                <button id="resetSettingsBtn">Reset Settings</button>
-
-            </div>
-
-        </section>
-
-
-        <!-- NOTIFICATIONS -->
-        <section id="notifications" class="app-section">
-
-            <h2>Notifications Centre</h2>
-
-            <div id="notificationList" class="notification-list">
-                <p>No new notifications.</p>
-            </div>
-
-            <button id="clearNotificationsBtn">
-                Clear Notifications
-            </button>
-
-        </section>
-
+      <!-- DASHBOARD -->
+      <section id="dashboard" class="app-section active">
+        <h2>Robot Dashboard</h2>
+        <p id="currentDate">Welcome to A.KRONA.</p>
+
+        <div class="dashboard-grid">
+          <div class="dashboard-card">
+            <h3>Connection</h3>
+            <p id="dashboardConnection">Not connected</p>
+            <button id="connectButton">Connect Robot</button>
+            <button id="disconnectButton">Disconnect</button>
+          </div>
+
+          <div class="dashboard-card">
+            <h3>Wi-Fi Status</h3>
+            <p id="dashboardWifi">Checking connection...</p>
+          </div>
+
+          <div class="dashboard-card">
+            <h3>Battery</h3>
+            <p id="batteryStatus">Not available</p>
+          </div>
+
+          <div class="dashboard-card">
+            <h3>Robot Controller</h3>
+            <p>Selected controller:</p>
+            <span id="dashboardController">ESP8266 NodeMCU</span>
+          </div>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>Quick Actions</h3>
+          <button data-section="display">Change Display</button>
+          <button data-section="expressions">Change Expression</button>
+          <button data-section="settings">Open Settings</button>
+        </div>
+      </section>
+
+      <!-- DISPLAY -->
+      <section id="display" class="app-section">
+        <h2>Display Studio</h2>
+        <p>Customize the robot's display message.</p>
+
+        <div class="dashboard-card">
+          <label for="displayText">Enter display message</label>
+          <input id="displayText" type="text"
+                 placeholder="Type something for A.KRONA">
+
+          <button id="sendDisplayMessage">Update Display</button>
+
+          <div class="display-preview">
+            <h3>Preview</h3>
+            <p id="displayPreview">Hello! I am A.KRONA.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- EXPRESSIONS -->
+      <section id="expressions" class="app-section">
+        <h2>Expressions & Emojis</h2>
+        <p>Choose an expression for A.KRONA.</p>
+
+        <select id="expressionCategory">
+          <option value="all">All Expressions</option>
+          <option value="happy">Happy</option>
+          <option value="sad">Sad</option>
+          <option value="thinking">Thinking</option>
+          <option value="love">Love</option>
+          <option value="surprised">Surprised</option>
+          <option value="sleepy">Sleepy</option>
+          <option value="fun">Fun</option>
+          <option value="robot">Robot</option>
+          <option value="other">Other</option>
+        </select>
+
+        <div id="expressionPreview">😊</div>
+        <div id="expressionGrid"></div>
+
+        <button id="randomExpression">Random Expression</button>
+        <button id="favoriteExpression">Add Favourite</button>
+        <button id="autoExpression">Auto Expressions</button>
+      </section>
+
+      <!-- MUSIC -->
+      <section id="music" class="app-section">
+        <h2>Music & Media</h2>
+
+        <div class="dashboard-card">
+          <input id="musicFile" type="file"
+                 accept="audio/*">
+
+          <audio id="audioPlayer" controls></audio>
+
+          <div class="media-controls">
+            <button id="playMusic">Play</button>
+            <button id="pauseMusic">Pause</button>
+            <button id="stopMusic">Stop</button>
+          </div>
+
+          <label for="musicVolume">Volume</label>
+          <input id="musicVolume" type="range"
+                 min="0" max="100" value="70">
+        </div>
+      </section>
+
+      <!-- AI ASSISTANT -->
+      <section id="ai" class="app-section">
+        <h2>KK AI Assistant</h2>
+        <p>Ask A.KRONA a question.</p>
+
+        <div class="dashboard-card">
+          <div id="aiChat">
+            <p>KK: Hello! How can I help you?</p>
+          </div>
+
+          <input id="aiInput" type="text"
+                 placeholder="Type your question">
+
+          <button id="askAI">Send</button>
+          <button id="voiceInput">Voice Input</button>
+        </div>
+      </section>
+
+      <!-- GAMES -->
+      <section id="games" class="app-section">
+        <h2>Games Zone</h2>
+        <p>Enjoy the built-in games.</p>
+
+        <div class="dashboard-card">
+          <h3>Number Guess</h3>
+          <input id="guessInput" type="number"
+                 placeholder="Enter a number">
+          <button id="guessButton">Guess</button>
+          <p id="guessResult"></p>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>Tic-Tac-Toe</h3>
+          <div id="ticTacToe"></div>
+          <p id="ticTacToeResult"></p>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>Memory Match</h3>
+          <div id="memoryGame"></div>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>Reaction Challenge</h3>
+          <button id="reactionButton">Start Reaction Game</button>
+          <p id="reactionResult"></p>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>Dino Game</h3>
+          <button id="dinoButton">Start Dino Game</button>
+          <p id="dinoScore">Score: 0</p>
+        </div>
+      </section>
+
+      <!-- CUSTOMIZER -->
+      <section id="customizer" class="app-section">
+        <h2>Dashboard Customizer</h2>
+
+        <div class="dashboard-card">
+          <label for="themeSelect">Theme</label>
+          <select id="themeSelect">
+            <option value="dark">Dark</option>
+            <option value="blue">Blue</option>
+            <option value="purple">Purple</option>
+            <option value="light">Light</option>
+          </select>
+
+          <label for="accentColor">Accent Colour</label>
+          <input id="accentColor" type="color" value="#168cff">
+
+          <label for="fontSize">Font Size</label>
+          <input id="fontSize" type="range"
+                 min="12" max="24" value="16">
+
+          <label for="animationSpeed">Animation Speed</label>
+          <input id="animationSpeed" type="range"
+                 min="1" max="10" value="5">
+
+          <label>
+            <input id="compactMode" type="checkbox">
+            Compact Mode
+          </label>
+
+          <button id="saveCustomizer">Save Customization</button>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="settings" class="app-section">
+        <h2>Settings</h2>
+
+        <div class="dashboard-card">
+          <h3>Controller Selection</h3>
+
+          <label for="controllerSelect">
+            Choose your A.KRONA controller
+          </label>
+
+          <select id="controllerSelect">
+            <option value="esp8266">ESP8266 NodeMCU ESP-12E</option>
+            <option value="pico_h">Raspberry Pi Pico H</option>
+          </select>
+
+          <p>
+            Choose the controller installed in your robot.
+            The website interface supports both options.
+          </p>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>Robot Connection</h3>
+          <p>Connection method and hardware communication.</p>
+          <button id="settingsConnect">Connect Robot</button>
+          <button id="settingsDisconnect">Disconnect Robot</button>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>Notifications</h3>
+          <div id="notificationList"></div>
+        </div>
+
+        <div class="dashboard-card">
+          <h3>Application</h3>
+          <button id="resetSettings">Reset Settings</button>
+        </div>
+      </section>
 
     </main>
 
-
-    <!-- MOBILE BOTTOM NAVIGATION -->
-    <nav class="mobile-navigation">
-
-        <button data-section="dashboard">Home</button>
-        <button data-section="display">Display</button>
-        <button data-section="expressions">Eyes</button>
-        <button data-section="music">Music</button>
-        <button data-section="settings">Settings</button>
-
-    </nav>
-
-
-    <!-- FOOTER -->
     <footer class="app-footer">
-        <p>A.KRONA Smart Robot Companion</p>
-        <p>Version 1.0 | Development Edition</p>
+      <p>A.KRONA © 2026 | Universal Robot Dashboard</p>
+      <p>ESP8266 NodeMCU • Raspberry Pi Pico H</p>
     </footer>
 
+  </div>
 
-</div>
-
-
-<!-- MAIN JAVASCRIPT MODULE -->
-<script type="module" src="script.js"></script>
-
+  <script type="module" src="./script.js"></script>
 </body>
 </html>
